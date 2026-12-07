@@ -1,0 +1,179 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#15171c">
+  <meta name="description" content="مساحة خاصة لجاسر وجنى">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./app-icon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Our Little Universe | Jasser & Jana</title>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <header>
+    <button id="menuBtn" class="iconbtn" type="button" aria-label="القائمة">☰</button>
+    <div class="brand">
+      <img src="./couple-cover.jpg" alt="Jasser & Jana">
+      <div><b>Our Little Universe</b><small>Jasser & Jana</small></div>
+    </div>
+    <button id="profileQuick" class="avatar" type="button" aria-label="الملف الشخصي"><img src="./app-icon.png" alt="Jasser & Jana"></button>
+  </header>
+
+  <nav id="menu" class="menu hidden" aria-label="القائمة الرئيسية">
+    <button type="button" data-page="profile">الملف الشخصي</button>
+    <button type="button" data-page="settings">الإعدادات</button>
+    <button type="button" data-page="theme">المظهر والخلفية</button>
+    <button type="button" data-page="notifications">الإشعارات</button>
+    <button type="button" data-page="privacy">الخصوصية والأمان</button>
+    <button type="button" data-page="about">حول التطبيق</button>
+    <button type="button" id="logout" class="dangerText">تسجيل الخروج</button>
+  </nav>
+
+  <section id="auth" class="auth">
+    <img class="coupleCover" src="./couple-cover.jpg" alt="Jasser & Jana">
+    <div class="authMark">J <span>&</span> J</div>
+    <p class="eyebrow">A PRIVATE SPACE FOR TWO</p>
+    <h1>Our Little Universe</h1>
+    <p class="sub">مساحتكم الخاصة للحكايات والذكريات واللحظات الصغيرة.</p>
+    <label>البريد الإلكتروني
+      <input id="email" type="email" autocomplete="username" placeholder="البريد الإلكتروني">
+    </label>
+    <label>كلمة المرور
+      <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+    </label>
+    <button id="login" class="primary wide" type="button">تسجيل الدخول</button>
+    <p id="authMsg" class="hint" role="status"></p>
+    <p class="muted compact">الدخول مخصص للحسابين المصرّح بهما فقط.</p>
+  </section>
+
+  <section id="app" class="hidden">
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">OUR LITTLE UNIVERSE</p>
+        <h1 id="hello">أهلًا بعودتك</h1>
+        <p id="todayLine" class="muted"></p>
+      </div>
+      <div class="welcomeOrb" aria-hidden="true">☾</div>
+    </section>
+
+    <main>
+      <section id="chat" class="page active">
+        <div class="sectionhead"><h2>المحادثة</h2><span class="liveDot">مساحة خاصة</span></div>
+        <div id="messages" class="feed chatFeed" aria-live="polite"></div>
+        <div class="composer">
+          <label class="attach" for="chatFile" title="إرفاق صورة أو فيديو">＋</label>
+          <input id="chatFile" type="file" accept="image/*,video/*" hidden>
+          <textarea id="messageText" rows="1" placeholder="اكتب رسالة..."></textarea>
+          <button id="sendMessage" class="send" type="button" aria-label="إرسال">➤</button>
+        </div>
+        <div class="tools">
+          <button id="recordBtn" class="softButton" type="button">🎙 تسجيل صوتي</button>
+          <small id="recordState" class="muted">يمكنك إرسال رسالة صوتية.</small>
+        </div>
+      </section>
+
+      <section id="stories" class="page">
+        <div class="sectionhead"><h2>حكاياتنا</h2><span class="muted">Stories</span></div>
+        <div class="editor">
+          <input id="storyTitle" type="text" placeholder="عنوان الحكاية">
+          <textarea id="storyBody" placeholder="اكتبوا حكايتكم..."></textarea>
+          <button id="addStory" class="primary" type="button">إضافة حكاية</button>
+        </div>
+        <div id="storyList" class="feed"></div>
+      </section>
+
+      <section id="memories" class="page">
+        <div class="sectionhead"><h2>ذكرياتنا</h2><span class="muted">Memories</span></div>
+        <div class="editor">
+          <input id="memoryTitle" type="text" placeholder="عنوان الذكرى">
+          <textarea id="memoryText" placeholder="اكتب تفاصيل الذكرى..."></textarea>
+          <button id="addMemory" class="primary" type="button">حفظ الذكرى</button>
+        </div>
+        <div id="memoryList" class="feed"></div>
+      </section>
+
+      <section id="games" class="page">
+        <div class="sectionhead"><h2>ألعابنا</h2><span class="muted">Play together</span></div>
+
+        <article class="gamecard">
+          <div class="cardTop"><h3>⭕ إكس أو</h3><span class="tag">جاسر X · جنى O</span></div>
+          <p id="gameStatus" class="gameStatus">ابدأوا جولة جديدة</p>
+          <div id="board" class="board" aria-label="لوحة إكس أو"></div>
+          <button id="newGame" class="primary" type="button">جولة جديدة</button>
+        </article>
+
+        <article class="gamecard">
+          <div class="cardTop"><h3>✊ حجر ورقة مقص</h3><span class="tag">للاعبين</span></div>
+          <p class="muted compact">كل واحد يختار مرة واحدة، وبعد اختياركما تظهر النتيجة.</p>
+          <div class="choices">
+            <button type="button" data-choice="حجر">✊ حجر</button>
+            <button type="button" data-choice="ورقة">✋ ورقة</button>
+            <button type="button" data-choice="مقص">✌️ مقص</button>
+          </div>
+          <p id="rpsStatus" class="gameStatus">اختاروا لبدء الجولة.</p>
+          <button id="resetRps" class="softButton" type="button">جولة جديدة</button>
+        </article>
+
+        <!-- تحديات الأسئلة -->
+        <article class="gamecard">
+          <div class="cardTop">
+            <h3>🧠 تحديات الأسئلة</h3>
+            <span class="tag">اختبروا بعض</span>
+          </div>
+
+          <div class="editor">
+            <input
+              id="quizQuestion"
+              type="text"
+              placeholder="اكتب سؤال التحدي..."
+            >
+
+            <textarea
+              id="quizAnswer"
+              placeholder="الإجابة (اختياري)..."
+            ></textarea>
+
+            <button id="sendQuiz" class="primary" type="button">
+              إرسال التحدي
+            </button>
+          </div>
+
+          <div id="quizList" class="feed"></div>
+        </article>
+      </section>
+
+      <section id="moments" class="page">
+        <div class="sectionhead"><h2>لحظات اليوم</h2><span class="muted">Daily moments</span></div>
+        <div class="editor">
+          <label class="upload" for="momentFile">اختيار صورة أو فيديو</label>
+          <input id="momentFile" type="file" accept="image/*,video/*">
+          <textarea id="momentCaption" placeholder="اكتب تعليقًا صغيرًا..."></textarea>
+          <button id="addMoment" class="primary" type="button">مشاركة اللحظة</button>
+        </div>
+        <div id="momentList" class="feed"></div>
+      </section>
+
+      <section id="other" class="page">
+        <div class="sectionhead"><h2 id="otherTitle">الإعدادات</h2><button id="backHome" class="softButton" type="button">العودة</button></div>
+        <div id="otherContent" class="settingsList"></div>
+      </section>
+    </main>
+  </section>
+
+  <nav id="nav" class="nav hidden" aria-label="التنقل">
+    <button type="button" data-page="chat" class="selected"><span>💬</span><small>الشات</small></button>
+    <button type="button" data-page="stories"><span>📖</span><small>الحكايات</small></button>
+    <button type="button" data-page="memories"><span>♡</span><small>الذكريات</small></button>
+    <button type="button" data-page="games"><span>🎮</span><small>الألعاب</small></button>
+    <button type="button" data-page="moments"><span>✦</span><small>اللحظات</small></button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

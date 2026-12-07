@@ -1,0 +1,25 @@
+{
+  "name": "Our Little Universe — Jasser & Jana",
+  "short_name": "Our Universe",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#15171c",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

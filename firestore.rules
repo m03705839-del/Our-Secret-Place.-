@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null && request.auth.uid in [
+        'Ln7Fqgb3Q9T7Bq9qKb5aUbk6xOv1',
+        'DfALR3pxveVCZzRX3Bel9snkpkU2'
+      ];
+    }
+    match /privatePair/data/{collection}/{docId} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.uid == request.auth.uid;
+      allow update: if allowed();
+      allow delete: if allowed() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

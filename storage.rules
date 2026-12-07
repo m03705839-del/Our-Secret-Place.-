@@ -1,0 +1,17 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function allowed() {
+      return request.auth != null && request.auth.uid in [
+        'Ln7Fqgb3Q9T7Bq9qKb5aUbk6xOv1',
+        'DfALR3pxveVCZzRX3Bel9snkpkU2'
+      ];
+    }
+    match /{folder}/{uid}/{fileName} {
+      allow read: if allowed();
+      allow write: if allowed() && uid == request.auth.uid
+        && request.resource.size < 30 * 1024 * 1024
+        && request.resource.contentType.matches('(image/.*|video/.*|audio/.*)');
+    }
+  }
+}
