@@ -100,14 +100,13 @@ async function uploadMedia(file,folder){
  const safe=file.name.replace(/[^\w.-]/g,'_');
  const path=`${folder}/${user.uid}/${Date.now()}_${safe}`;
  const storageRef=ref(storage,path);
+ const contentType=file.type||(file.name.toLowerCase().endsWith('.pdf')?'application/pdf':'application/octet-stream');
 
- await uploadBytes(storageRef,file,{
-  contentType:file.type||'application/octet-stream'
- });
+ await uploadBytes(storageRef,file,{contentType});
 
  return{
   url:await getDownloadURL(storageRef),
-  type:file.type||'application/octet-stream',
+  type:contentType,
   name:file.name,
   path
  };
@@ -773,21 +772,97 @@ const choicePrompts=[
  ['تعيش جنب البحر ولا وسط الجبال؟','جنب البحر','وسط الجبال'],
  ['تقدر تطير ولا تختفي؟','تطير','تختفي'],
  ['تفضل فيلم غموض ولا مغامرة؟','غموض','مغامرة'],
- ['تسافر رحلة طويلة ولا تقضي يوم هادي؟','رحلة طويلة','يوم هادي'],
+ ['رحلة طويلة ولا يوم هادي في البيت؟','رحلة طويلة','يوم هادي'],
  ['تعيش من غير ألعاب ولا من غير أفلام؟','من غير ألعاب','من غير أفلام'],
- ['تختار قوة التحكم في الوقت ولا قراءة الأفكار؟','التحكم في الوقت','قراءة الأفكار']
+ ['التحكم في الوقت ولا الانتقال الآني؟','التحكم في الوقت','الانتقال الآني'],
+ ['تقرأ أفكار الناس ولا تتكلم كل اللغات؟','قراءة الأفكار','كل اللغات'],
+ ['بيت على البحر ولا بيت وسط غابة؟','على البحر','وسط غابة'],
+ ['تفضل الشتاء ولا الصيف؟','الشتاء','الصيف'],
+ ['تعيش في عالم أنمي ولا عالم ألعاب؟','عالم أنمي','عالم ألعاب'],
+ ['تكون سريع جدًا ولا قوي جدًا؟','سريع جدًا','قوي جدًا'],
+ ['تسمع أغاني طول اليوم ولا تشوف مسلسلات؟','أغاني','مسلسلات'],
+ ['تسافر مع أصحابك ولا مع عيلتك؟','أصحابي','عيلتي'],
+ ['تفضل القطط ولا الكلاب؟','القطط','الكلاب'],
+ ['تعيش في مدينة كبيرة ولا قرية هادية؟','مدينة كبيرة','قرية هادية'],
+ ['تتعلم الرسم ولا العزف؟','الرسم','العزف'],
+ ['تختار ذاكرة قوية جدًا ولا تركيز خارق؟','ذاكرة قوية','تركيز خارق'],
+ ['تفضل الشروق ولا الغروب؟','الشروق','الغروب'],
+ ['تأكل أكلك المفضل كل يوم ولا تجرب أكلة جديدة كل يوم؟','أكلي المفضل','أكلة جديدة'],
+ ['تكون بطل قصة غموض ولا قصة خيال؟','غموض','خيال'],
+ ['تعيش من غير إنترنت ولا من غير تلفزيون؟','من غير إنترنت','من غير تلفزيون'],
+ ['تفضل الرسائل المكتوبة ولا المكالمات؟','رسائل','مكالمات'],
+ ['تزور الفضاء ولا أعماق المحيط؟','الفضاء','أعماق المحيط'],
+ ['تقدر توقف المطر ولا تتحكم في الرياح؟','توقف المطر','تتحكم في الرياح'],
+ ['تفضل يوم مليان مغامرات ولا يوم راحة؟','مغامرات','راحة'],
+ ['تكون مشهور بموهبتك ولا ناجح في هدوء؟','مشهور','ناجح في هدوء'],
+ ['تختار قوة الشفاء ولا قوة الحماية؟','الشفاء','الحماية'],
+ ['تعيش في الماضي مع ذكرياته ولا تبدأ مستقبل جديد؟','الماضي','المستقبل'],
+ ['تفضل كتاب ورقي ولا كتاب إلكتروني؟','ورقي','إلكتروني'],
+ ['تتعلم لغة جديدة ولا مهارة تقنية؟','لغة جديدة','مهارة تقنية'],
+ ['تكون قائد فريق ولا عضو أساسي؟','قائد','عضو أساسي'],
+ ['تختار يوم إضافي في الأسبوع ولا ساعة إضافية كل يوم؟','يوم إضافي','ساعة إضافية'],
+ ['تفضل المطر مع موسيقى ولا شمس مع نسمة هوا؟','مطر وموسيقى','شمس ونسمة'],
+ ['تقدر تفهم الحيوانات ولا تتحدث مع النباتات؟','تفهم الحيوانات','تتحدث مع النباتات'],
+ ['تعيش مغامرة في الفضاء ولا في جزيرة؟','الفضاء','جزيرة'],
+ ['تختار قوة خارقة واحدة ولا ثلاث مهارات عادية؟','قوة خارقة','ثلاث مهارات'],
+ ['تفضل الألغاز ولا المسابقات السريعة؟','الألغاز','المسابقات'],
+ ['تكون عندك مكتبة ضخمة ولا غرفة ألعاب؟','مكتبة','غرفة ألعاب'],
+ ['تفضل تخطط لكل حاجة ولا تسيبها للمفاجآت؟','التخطيط','المفاجآت']
 ];
 const wordChallenges=[
- {word:'قمر',hint:'جسم مضيء نراه في السماء ليلًا.'},
- {word:'مفتاح',hint:'شيء نستخدمه لفتح الأبواب.'},
- {word:'كتاب',hint:'له صفحات ونقرأ ما بداخله.'},
- {word:'بحر',hint:'مسطح مائي واسع ومالح.'},
- {word:'ساعة',hint:'تخبرنا بالوقت.'},
- {word:'نجمة',hint:'تلمع في السماء.'},
- {word:'مرآة',hint:'نرى انعكاسنا فيها.'},
- {word:'مظلة',hint:'تحمينا من المطر.'}
+ {word:'قمر',hint:'جسم نراه في السماء ليلًا.'},{word:'مفتاح',hint:'شيء نستخدمه لفتح الأبواب.'},
+ {word:'كتاب',hint:'له صفحات ونقرأ ما بداخله.'},{word:'بحر',hint:'مسطح مائي واسع ومالح.'},
+ {word:'ساعة',hint:'تخبرنا بالوقت.'},{word:'نجمة',hint:'تلمع في السماء.'},
+ {word:'مرآة',hint:'نرى انعكاسنا فيها.'},{word:'مظلة',hint:'تحمينا من المطر.'},
+ {word:'نافذة',hint:'نطل منها على الخارج.'},{word:'وسادة',hint:'نضع عليها رأسنا عند النوم.'},
+ {word:'مصباح',hint:'ينير المكان في الظلام.'},{word:'حقيبة',hint:'نضع فيها أغراضنا ونحملها.'},
+ {word:'حديقة',hint:'مكان فيه أشجار وزهور.'},{word:'قطار',hint:'وسيلة نقل تسير على قضبان.'},
+ {word:'طائرة',hint:'وسيلة نقل تطير في السماء.'},{word:'مكتبة',hint:'مكان مليء بالكتب.'},
+ {word:'ثلج',hint:'ماء متجمد وبارد.'},{word:'شمس',hint:'مصدر الضوء والدفء في النهار.'},
+ {word:'راديو',hint:'نسمع منه محطات وأغاني.'},{word:'قلم',hint:'نكتب ونرسم به.'},
+ {word:'خريطة',hint:'توضح الأماكن والطرق.'},{word:'جسر',hint:'يساعدنا على عبور نهر أو طريق.'},
+ {word:'ساعة',hint:'قد نرتديها في المعصم.'},{word:'سحابة',hint:'تظهر في السماء وقد تحمل المطر.'},
+ {word:'فراشة',hint:'حشرة لها أجنحة ملونة.'},{word:'سلحفاة',hint:'حيوان يحمل بيتًا صلبًا على ظهره.'},
+ {word:'بطارية',hint:'تمد بعض الأجهزة بالطاقة.'},{word:'مرساة',hint:'تثبت السفينة في مكانها.'},
+ {word:'مروحة',hint:'تحرك الهواء لتلطيف الجو.'},{word:'ثلّاجة',hint:'تحافظ على الطعام باردًا.'},
+ {word:'مطر',hint:'ماء ينزل من السحاب.'},{word:'رمل',hint:'حبيبات ناعمة توجد على الشاطئ.'},
+ {word:'شلال',hint:'ماء يسقط من مكان مرتفع.'},{word:'منظار',hint:'يساعدنا على رؤية الأشياء البعيدة.'},
+ {word:'مغناطيس',hint:'يجذب بعض المعادن.'},{word:'بالون',hint:'ينتفخ بالهواء أو الغاز.'},
+ {word:'مسرح',hint:'مكان تُعرض عليه التمثيليات.'},{word:'مفتاح',hint:'قد يكون إلكترونيًا لتشغيل جهاز.'},
+ {word:'قوس قزح',hint:'ألوان تظهر في السماء بعد المطر.'},{word:'ساعة رملية',hint:'تقيس الوقت بحبات الرمل.'}
 ];
-const wheelChallenges=['احكِ موقفًا مضحكًا حصل لك.','اذكر 3 أشياء بتحبها.','قل اسم فيلم أو أنمي تنصح به.','احكِ عن مكان تتمنى تزوره.','ارسم شيئًا في 20 ثانية وخلي الطرف الثاني يخمنه.','اذكر ذكرى جميلة.','قل معلومة غريبة تعرفها.','اختار أغنية تصف مزاجك.'];
+const wheelChallenges=[
+ 'احكِ موقفًا مضحكًا حصل لك.','اذكر 3 أشياء بتحبها.','قل اسم فيلم أو أنمي تنصح به.',
+ 'احكِ عن مكان تتمنى تزوره.','ارسم شيئًا في 20 ثانية وخلي الطرف الثاني يخمنه.',
+ 'اذكر ذكرى جميلة.','قل معلومة غريبة تعرفها.','اختار أغنية تصف مزاجك.',
+ 'احكِ عن أكتر هواية نفسك تتعلمها.','اذكر 3 حاجات بتخليك مبسوط.',
+ 'لو عندك يوم فاضي تمامًا، هتعمل إيه؟','صف شخصية أنمي من غير ما تقول اسمها.',
+ 'قول لغزًا وخلي الطرف الثاني يحله.','اذكر أكتر أكلة بتحبها وليه.',
+ 'احكِ عن موقف اتعلمت منه حاجة مهمة.','اختر عنوانًا لفيلم عن يومك.',
+ 'اذكر 3 أماكن نفسك تزورها.','قل حاجة صغيرة ممتن لها النهارده.',
+ 'اختار قوة خارقة وفسر اختيارك.','احكِ عن لعبة بتحبها.',
+ 'قول كلمة صعبة وخلي الطرف الثاني يكررها بسرعة.','اذكر 3 أشياء لونها أزرق.',
+ 'اختر حيوانًا تتمنى تفهم لغته.','احكِ عن كتاب أو قصة عجبتك.',
+ 'صف يومك بثلاث كلمات.','قل معلومة عن الفضاء.',
+ 'اذكر 3 أشياء ممكن تعملها في يوم ممطر.','اختر شخصية خيالية تتمنى تقابلها.',
+ 'احكِ عن أجمل مفاجأة حصلت لك.','قول اسم 5 أشياء تبدأ بحرف الميم.',
+ 'اختر مكانًا هادئًا تحب تقعد فيه.','اعمل صوت حيوان وخلي الطرف الثاني يخمن.',
+ 'اذكر مهارة أنت فخور إنك اتعلمتها.','احكِ عن حلم أو هدف نفسك تحققه.',
+ 'اختار لونًا يصف مزاجك واشرح السبب.','قول جملة من تأليفك فيها كلمة قمر.',
+ 'اذكر 3 حاجات بتخلي الصداقة جميلة.','اختار موسمًا من السنة وقل السبب.',
+ 'احكِ عن مغامرة تتمنى تجربها بشكل آمن.','اذكر لعبة قديمة بتحبها.'
+];
+const recentGamePicks={choice:[],guess:[],wheel:[]};
+function pickFreshGame(key,pool){
+ const keyOf=x=>Array.isArray(x)?x.join('|'):(x.word||x);
+ let recent=recentGamePicks[key]||[];
+ let candidates=pool.filter(x=>!recent.includes(keyOf(x)));
+ if(!candidates.length){recent=[];candidates=pool.slice();}
+ const picked=candidates[Math.floor(Math.random()*candidates.length)];
+ recent=[...recent,keyOf(picked)].slice(-Math.min(10,pool.length-1));
+ recentGamePicks[key]=recent;
+ return picked;
+}
 const memorySymbols=['🌙','⭐','🎧','📚','🌸','🪐'];
 function shuffledMemory(){const a=[...memorySymbols,...memorySymbols].map((v,i)=>({id:i,value:v,open:false,matched:false}));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function listenNewGames(){
@@ -818,6 +893,7 @@ function renderNewGame(name){
   $('guessHint').textContent=data?.hint?`التلميح: ${data.hint}`:'اضغط «تحدي جديد» لعرض التلميح.';
   $('guessInput').disabled=!data||!!data.solved;$('guessSend').disabled=!data||!!data.solved;
   $('guessStatus').textContent=!data?'مستعد؟':data.solved?`🎉 الإجابة: ${data.word} — الفائز: ${data.winnerName||'تم الحل'}`:`التخمينات: ${(data.guesses||[]).length} · اكتب إجابتك.`;
+  $('guessHistory').innerHTML=(data?.guesses||[]).slice(-8).reverse().map(g=>`<span>${escapeHTML(g)}</span>`).join('');
  }
  if(name==='wheel'){
   const results=data?.results||{};const mine=results[user?.uid];
@@ -847,13 +923,13 @@ $('memoryHide').onclick=async()=>{
  if(gameModes.memory==='solo'){const d=soloGameData.memory;if(!d||d.selected.length!==2)return;d.cards=d.cards.map(c=>c.matched?c:{...c,open:false});d.selected=[];renderNewGame('memory');return;}
  try{await runTransaction(db,async tx=>{const r=gameDoc('memory'),s=await tx.get(r);if(!s.exists())return;const d=s.data();if(d.turnUid!==user.uid)throw new Error('مش دورك.');if((d.selected||[]).length!==2)throw new Error('اكشف كرتين الأول.');const cards=d.cards.map(c=>c.matched?c:{...c,open:false});tx.set(r,{...d,cards,selected:[],turnUid:ALLOWED.find(x=>x!==user.uid),updatedAt:serverTimestamp()});});}catch(e){toast(e.message);}
 };
-async function nextChoice(){const prompt=choicePrompts[Math.floor(Math.random()*choicePrompts.length)];const state={prompt:{q:prompt[0],a:prompt[1],b:prompt[2]},answers:{},uid:user.uid};if(gameModes.choice==='solo'){soloGameData.choice=state;renderNewGame('choice');return;}try{await setDoc(gameDoc('choice'),state);toast('سؤال جديد!');}catch(e){showError('تعذر تحميل السؤال',e);}}
+async function nextChoice(){const prompt=pickFreshGame('choice',choicePrompts);const state={prompt:{q:prompt[0],a:prompt[1],b:prompt[2]},answers:{},uid:user.uid};if(gameModes.choice==='solo'){soloGameData.choice=state;renderNewGame('choice');return;}try{await setDoc(gameDoc('choice'),state);toast('سؤال جديد!');}catch(e){showError('تعذر تحميل السؤال',e);}}
 $('choiceNext').onclick=nextChoice;
 document.querySelectorAll('[data-choice-game]').forEach(b=>b.onclick=async()=>{const pick=b.dataset.choiceGame;try{if(gameModes.choice==='solo'){const d=soloGameData.choice;if(!d)return;d.answers={[user.uid]:pick};renderNewGame('choice');return;}await runTransaction(db,async tx=>{const r=gameDoc('choice'),s=await tx.get(r);if(!s.exists())throw new Error('ابدأ بسؤال جديد.');const d=s.data(),answers={...(d.answers||{})};if(answers[user.uid])throw new Error('سجلت اختيارك بالفعل.');answers[user.uid]=pick;tx.set(r,{...d,answers,updatedAt:serverTimestamp()});});}catch(e){toast(e.message);}});
-async function nextGuess(){const challenge=wordChallenges[Math.floor(Math.random()*wordChallenges.length)];const state={word:challenge.word,hint:challenge.hint,guesses:[],solved:false,uid:user.uid};if(gameModes.guess==='solo'){soloGameData.guess=state;renderNewGame('guess');return;}try{await setDoc(gameDoc('guess'),state);toast('بدأ تحدي جديد!');}catch(e){showError('تعذر بدء التحدي',e);}}
+async function nextGuess(){const challenge=pickFreshGame('guess',wordChallenges);const state={word:challenge.word,hint:challenge.hint,guesses:[],solved:false,uid:user.uid};if(gameModes.guess==='solo'){soloGameData.guess=state;renderNewGame('guess');return;}try{await setDoc(gameDoc('guess'),state);toast('بدأ تحدي جديد!');}catch(e){showError('تعذر بدء التحدي',e);}}
 $('guessNext').onclick=nextGuess;
 $('guessSend').onclick=async()=>{const guess=$('guessInput').value.trim();if(!guess)return toast('اكتب تخمينك الأول.');try{if(gameModes.guess==='solo'){const d=soloGameData.guess;if(!d)return;if(guess.replace(/[أإآ]/g,'ا')===d.word.replace(/[أإآ]/g,'ا')){d.solved=true;d.winnerName='أنت';}else{d.guesses.push(guess);}soloGameData.guess=d;renderNewGame('guess');$('guessInput').value='';return;}await runTransaction(db,async tx=>{const r=gameDoc('guess'),s=await tx.get(r);if(!s.exists())throw new Error('ابدأ تحديًا جديدًا.');const d=s.data();if(d.solved)throw new Error('تم حل التحدي بالفعل.');const norm=x=>String(x).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/\s/g,'');const right=norm(guess)===norm(d.word);tx.set(r,{...d,guesses:[...(d.guesses||[]),guess],solved:right,winnerName:right?(user.uid===ALLOWED[0]?'جاسر':'جنى'):'',updatedAt:serverTimestamp()});});$('guessInput').value='';}catch(e){toast(e.message||'تعذر تسجيل التخمين');}};
-$('wheelSpin').onclick=async()=>{const result=wheelChallenges[Math.floor(Math.random()*wheelChallenges.length)];if(gameModes.wheel==='solo'){soloGameData.wheel={results:{[user.uid]:result}};renderNewGame('wheel');return;}try{await runTransaction(db,async tx=>{const r=gameDoc('wheel'),s=await tx.get(r),d=s.exists()?s.data():{results:{}};const results={...(d.results||{}),[user.uid]:result};tx.set(r,{results,uid:d.uid||user.uid,updatedAt:serverTimestamp()});});}catch(e){showError('تعذر لف العجلة',e);}};
+$('wheelSpin').onclick=async()=>{const result=pickFreshGame('wheel',wheelChallenges);if(gameModes.wheel==='solo'){soloGameData.wheel={results:{[user.uid]:result}};renderNewGame('wheel');return;}try{await runTransaction(db,async tx=>{const r=gameDoc('wheel'),s=await tx.get(r),d=s.exists()?s.data():{results:{}};const results={...(d.results||{}),[user.uid]:result};tx.set(r,{results,uid:d.uid||user.uid,updatedAt:serverTimestamp()});});}catch(e){showError('تعذر لف العجلة',e);}};
 
 /* ==============================
    DIGITAL BOOKSHELF + READER
@@ -866,9 +942,33 @@ $('cancelBookEdit').onclick=clearBookForm;
 $('saveBook').onclick=async()=>{const title=$('bookTitle').value.trim(),author=$('bookAuthor').value.trim(),description=$('bookDescription').value.trim(),pages=pagesFromText($('bookPages').value),manualPageCount=Number($('bookPageCount').value)||0,coverFile=$('bookCover').files[0],pdfFile=$('bookPdf').files[0];if(!title)return toast('اكتب عنوان الكتاب.');if(!pages.length&&!pdfFile&&!editingBookId)return toast('أضف نص صفحات الكتاب أو ملف PDF.');if(pdfFile&&pdfFile.type!=='application/pdf'&&!pdfFile.name.toLowerCase().endsWith('.pdf'))return toast('اختار ملف PDF صحيح.');const btn=$('saveBook');btn.disabled=true;$('bookFormStatus').textContent='جارٍ حفظ الكتاب والملفات...';try{let existing=booksCache.find(x=>x.id===editingBookId)||{};let coverUrl=existing.coverUrl||'',pdfUrl=existing.pdfUrl||'',coverPath=existing.coverPath||'',pdfPath=existing.pdfPath||'';if(coverFile){const m=await uploadMedia(coverFile,'book-covers');coverUrl=m.url;coverPath=m.path;}if(pdfFile){if(pdfFile.size>30*1024*1024)throw new Error('حجم ملف PDF أكبر من 30 ميجابايت.');const m=await uploadMedia(pdfFile,'book-pdfs');pdfUrl=m.url;pdfPath=m.path;}const payload={title,author,description,pages,pageCount:manualPageCount||pages.length||Number(existing.pageCount||0),coverUrl,coverPath,pdfUrl,pdfPath,uid:user.uid,updatedAt:serverTimestamp()};if(editingBookId){await setDoc(refDoc('books',editingBookId),payload,{merge:true});toast('تم تحديث الكتاب.');}else{await addItem('books',payload);toast('تمت إضافة الكتاب للمكتبة.');}clearBookForm();$('bookFormStatus').textContent='';}catch(e){showError('تعذر حفظ الكتاب',e);$('bookFormStatus').textContent=e.message||'حدث خطأ.';}finally{btn.disabled=false;}};
 function editBook(id){const b=booksCache.find(x=>x.id===id);if(!b)return;editingBookId=id;$('bookFormTitle').textContent='✎ تعديل بيانات الكتاب';$('bookTitle').value=b.title||'';$('bookAuthor').value=b.author||'';$('bookPageCount').value=b.pageCount||'';$('bookDescription').value=b.description||'';$('bookPages').value=(b.pages||[]).join('\n\n=== صفحة جديدة ===\n\n');$('cancelBookEdit').classList.remove('hidden');$('saveBook').textContent='حفظ التعديلات';$('bookEditor').scrollIntoView({behavior:'smooth'});}
 async function deleteBook(id){const b=booksCache.find(x=>x.id===id);if(!b||!confirm(`حذف كتاب «${b.title}»؟`))return;try{await deleteDoc(refDoc('books',id));toast('تم حذف الكتاب من المكتبة.');}catch(e){showError('تعذر حذف الكتاب (قد يكون أضافه الحساب الآخر)',e);}}
-async function openBook(id){const b=booksCache.find(x=>x.id===id);if(!b)return;activeBook=b;readerPageIndex=0;readerFontSize=18;readerLight=false;$('bookEditor').classList.add('hidden');$('bookList').classList.add('hidden');$('bookReader').classList.remove('hidden');$('readerTitle').textContent=b.title;$('readerAuthor').textContent=b.author||'';$('readerPdf').classList.toggle('hidden',!b.pdfUrl);if(b.pdfUrl)$('readerPdf').href=b.pdfUrl;const pages=b.pages||[];if(!pages.length){$('readerPage').textContent='هذا الكتاب مرفوع بصيغة PDF فقط. استخدم زر فتح ملف PDF لقراءته.';$('readerPrev').disabled=true;$('readerNext').disabled=true;$('readerCount').textContent='PDF';return;}try{const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));if(progress.exists())readerPageIndex=Math.min(Math.max(0,Number(progress.data().page||0)),pages.length-1);}catch(e){console.warn('read progress',e);}drawReaderPage();}
-function drawReaderPage(){if(!activeBook)return;const pages=activeBook.pages||[];if(!pages.length)return;readerPageIndex=Math.max(0,Math.min(readerPageIndex,pages.length-1));$('readerPage').textContent=pages[readerPageIndex];$('readerPage').style.fontSize=readerFontSize+'px';$('readerPage').classList.toggle('readerLight',readerLight);$('readerCount').textContent=`صفحة ${readerPageIndex+1} من ${pages.length}`;$('readerPrev').disabled=readerPageIndex===0;$('readerNext').disabled=readerPageIndex===pages.length-1;setDoc(refDoc('bookProgress',`${user.uid}_${activeBook.id}`),{uid:user.uid,bookId:activeBook.id,page:readerPageIndex,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save progress',e));}
-$('readerPrev').onclick=()=>{readerPageIndex--;drawReaderPage();};$('readerNext').onclick=()=>{readerPageIndex++;drawReaderPage();};$('readerSmaller').onclick=()=>{readerFontSize=Math.max(14,readerFontSize-2);drawReaderPage();};$('readerLarger').onclick=()=>{readerFontSize=Math.min(28,readerFontSize+2);drawReaderPage();};$('readerTheme').onclick=()=>{readerLight=!readerLight;$('readerTheme').textContent=readerLight?'الوضع الداكن':'الوضع الفاتح';drawReaderPage();};$('closeReader').onclick=()=>{$('bookReader').classList.add('hidden');$('bookEditor').classList.remove('hidden');$('bookList').classList.remove('hidden');activeBook=null;};
+async function openBook(id){
+ const b=booksCache.find(x=>x.id===id);if(!b)return;
+ activeBook=b;readerPageIndex=0;readerFontSize=18;readerLight=false;
+ $('bookEditor').classList.add('hidden');$('bookList').classList.add('hidden');$('bookReader').classList.remove('hidden');
+ $('readerTitle').textContent=b.title;$('readerAuthor').textContent=b.author||'';
+ $('readerPdf').classList.toggle('hidden',!b.pdfUrl);
+ $('readerPdfFrame').classList.toggle('hidden',!b.pdfUrl);
+ $('pdfProgressNote').classList.toggle('hidden',!b.pdfUrl);
+ $('readerPage').classList.toggle('hidden',!!b.pdfUrl);
+ $('readerTools').classList.toggle('hidden',!!b.pdfUrl);
+ $('readerNav').classList.toggle('hidden',!!b.pdfUrl);
+ if(b.pdfUrl){
+  $('readerPdf').href=b.pdfUrl;
+  $('readerPdfFrame').src=b.pdfUrl;
+  $('readerCount').textContent='ملف PDF';
+  $('readerPage').textContent='';
+  $('readerPrev').disabled=true;$('readerNext').disabled=true;
+  setDoc(refDoc('bookProgress',`${user.uid}_${id}`),{uid:user.uid,bookId:id,page:0,mode:'pdf',updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save PDF open state',e));
+  return;
+ }
+ const pages=b.pages||[];
+ if(!pages.length){$('readerPage').textContent='لا يوجد محتوى نصي أو ملف PDF لهذا الكتاب.';return;}
+ try{const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));if(progress.exists())readerPageIndex=Math.min(Math.max(0,Number(progress.data().page||0)),pages.length-1);}catch(e){console.warn('read progress',e);}
+ drawReaderPage();
+}
+function drawReaderPage(){if(!activeBook)return;const pages=activeBook.pages||[];if(!pages.length)return;readerPageIndex=Math.max(0,Math.min(readerPageIndex,pages.length-1));$('readerPage').textContent=pages[readerPageIndex];$('readerPage').style.fontSize=readerFontSize+'px';$('readerPage').classList.remove('hidden');$('readerPage').classList.toggle('readerLight',readerLight);$('readerCount').textContent=`صفحة ${readerPageIndex+1} من ${pages.length}`;$('readerPrev').disabled=readerPageIndex===0;$('readerNext').disabled=readerPageIndex===pages.length-1;setDoc(refDoc('bookProgress',`${user.uid}_${activeBook.id}`),{uid:user.uid,bookId:activeBook.id,page:readerPageIndex,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save progress',e));}
+$('readerPrev').onclick=()=>{readerPageIndex--;drawReaderPage();};$('readerNext').onclick=()=>{readerPageIndex++;drawReaderPage();};$('readerSmaller').onclick=()=>{readerFontSize=Math.max(14,readerFontSize-2);drawReaderPage();};$('readerLarger').onclick=()=>{readerFontSize=Math.min(28,readerFontSize+2);drawReaderPage();};$('readerTheme').onclick=()=>{readerLight=!readerLight;$('readerTheme').textContent=readerLight?'الوضع الداكن':'الوضع الفاتح';drawReaderPage();};$('closeReader').onclick=()=>{$('readerPdfFrame').src='about:blank';$('bookReader').classList.add('hidden');$('bookEditor').classList.remove('hidden');$('bookList').classList.remove('hidden');activeBook=null;};
 
 /* ==============================
    QUIZ CHALLENGES
@@ -877,36 +977,72 @@ $('readerPrev').onclick=()=>{readerPageIndex--;drawReaderPage();};$('readerNext'
 $('sendQuiz').onclick=async()=>{
  const question=$('quizQuestion').value.trim();
  const answer=$('quizAnswer').value.trim();
-
- if(!question)
-  return toast('اكتب سؤال التحدي');
-
+ if(!question)return toast('اكتب سؤال التحدي الأول.');
+ if(!answer)return toast('اكتب الإجابة الصحيحة في الخانة المخصصة لها.');
+ const btn=$('sendQuiz');btn.disabled=true;
  try{
-  await addItem('quizzes',{
-   question,
-   answer,
-   author:user.email
-  });
-
-  $('quizQuestion').value='';
-  $('quizAnswer').value='';
-
-  toast('تم إرسال التحدي');
-
- }catch(e){
-  showError('تعذر إرسال التحدي',e);
- }
+  await addItem('quizzes',{question,answer,author:user.email,authorUid:user.uid,attempts:{}});
+  $('quizQuestion').value='';$('quizAnswer').value='';
+  toast('تم إرسال التحدي للطرف الآخر.');
+ }catch(e){showError('تعذر إرسال التحدي',e);}
+ finally{btn.disabled=false;}
 };
 
 function renderQuizzes(items){
- $('quizList').innerHTML=items.slice().reverse().map(x=>`
-  <article class="entry">
-   <div class="meta">${escapeHTML(x.author||'')}</div>
-   <b>${escapeHTML(x.question)}</b>
-   ${x.answer?`<p>${escapeHTML(x.answer)}</p>`:''}
-  </article>
- `).join('')||'<p class="muted">التحديات الجديدة هتظهر هنا.</p>';
+ $('quizList').innerHTML=items.slice().reverse().map(x=>{
+  const mine=x.authorUid===user?.uid||(!x.authorUid&&x.author===user?.email);
+  const attempt=x.attempts?.[user?.uid];
+  let action='';
+  if(mine){
+   const solved=Object.values(x.attempts||{}).some(a=>a?.correct);
+   action=`<div class="quizOwnerAnswer">الإجابة الصحيحة: <b>${escapeHTML(x.answer||'لم يتم تحديدها')}</b>${solved?'<p class="quizFeedback correct">✓ الطرف الآخر جاوب صح.</p>':''}</div>`;
+  }else if(!x.answer){
+   action='<p class="muted compact">صاحب السؤال لم يحدد الإجابة الصحيحة.</p>';
+  }else if(attempt?.correct){
+   action='<p class="quizFeedback correct">✓ إجابتك صحيحة!</p>';
+  }else{
+   action=`<div class="quizReply">
+    <input type="text" maxlength="120" autocomplete="off" placeholder="اكتب إجابتك هنا..." data-quiz-input="${escapeHTML(x.id)}">
+    <button class="primary" type="button" data-quiz-answer="${escapeHTML(x.id)}">إرسال الإجابة</button>
+    ${attempt?.guess?'<small class="quizFeedback">مش هي دي، جرّب مرة تانية.</small>':''}
+   </div>`;
+  }
+  return `<article class="entry quizEntry" data-quiz-entry="${escapeHTML(x.id)}">
+   <div class="meta">${mine?'أنت صاحب التحدي':escapeHTML(x.author||'تحدي جديد')}</div>
+   <b>${escapeHTML(x.question||'')}</b>
+   ${action}
+  </article>`;
+ }).join('')||'<p class="muted">التحديات الجديدة هتظهر هنا.</p>';
 }
+
+$('quizList').addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-quiz-answer]');if(!btn)return;
+ const id=btn.dataset.quizAnswer;
+ const entry=btn.closest('[data-quiz-entry]');
+ const input=entry?.querySelector('[data-quiz-input]');
+ const guess=input?.value.trim()||'';
+ if(!guess)return toast('اكتب إجابتك الأول.');
+ btn.disabled=true;
+ try{
+  const correct=await runTransaction(db,async tx=>{
+   const r=refDoc('quizzes',id),s=await tx.get(r);
+   if(!s.exists())throw new Error('التحدي لم يعد موجودًا.');
+   const d=s.data();
+   if(d.authorUid===user.uid||(!d.authorUid&&d.author===user.email))throw new Error('مينفعش تجاوب على تحديك أنت.');
+   const normalize=v=>String(v||'').toLocaleLowerCase('ar').normalize('NFKD')
+    .replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي')
+    .replace(/ة/g,'ه').replace(/[\s\p{P}\p{S}]/gu,'');
+   const isCorrect=normalize(guess)===normalize(d.answer);
+   const attempts={...(d.attempts||{}),[user.uid]:{guess,correct:isCorrect}};
+   tx.set(r,{...d,attempts,updatedAt:serverTimestamp()});
+   return isCorrect;
+  });
+  toast(correct?'إجابة صحيحة! أحسنت.':'إجابة غير صحيحة، جرّب مرة تانية.');
+ }catch(err){
+  showError('تعذر إرسال الإجابة',err);
+ }
+ finally{btn.disabled=false;}
+});
 
 
 /* ==============================

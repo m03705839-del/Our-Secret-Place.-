@@ -127,16 +127,11 @@
           </div>
 
           <div class="editor">
-            <input
-              id="quizQuestion"
-              type="text"
-              placeholder="اكتب سؤال التحدي..."
-            >
+            <label class="quizFieldLabel" for="quizQuestion">السؤال</label>
+            <input id="quizQuestion" type="text" maxlength="220" placeholder="اكتب سؤال التحدي...">
 
-            <textarea
-              id="quizAnswer"
-              placeholder="الإجابة (اختياري)..."
-            ></textarea>
+            <label class="quizFieldLabel" for="quizAnswer">الإجابة الصحيحة (لن تظهر للطرف الآخر قبل إجابته)</label>
+            <input id="quizAnswer" type="text" maxlength="120" placeholder="اكتب الإجابة الصحيحة هنا...">
 
             <button id="sendQuiz" class="primary" type="button">
               إرسال التحدي
@@ -170,6 +165,7 @@
           <p id="guessHint" class="choiceQuestion">اضغط «تحدي جديد» لعرض التلميح.</p>
           <div class="guessRow"><input id="guessInput" type="text" placeholder="اكتب تخمينك"><button id="guessSend" class="primary">تخمين</button></div>
           <p id="guessStatus" class="gameStatus">مستعد؟</p>
+          <div id="guessHistory" class="guessHistory"></div>
           <button id="guessNext" class="softButton">تحدي جديد</button>
         </article>
 
@@ -203,10 +199,12 @@
         <article id="bookReader" class="bookReader hidden">
           <div class="readerTop"><button id="closeReader" class="softButton">← المكتبة</button><span id="readerCount" class="tag">صفحة 1</span></div>
           <h3 id="readerTitle"></h3><p id="readerAuthor" class="muted compact"></p>
-          <div class="readerTools"><button id="readerSmaller" class="softButton">A−</button><button id="readerLarger" class="softButton">A+</button><button id="readerTheme" class="softButton">الوضع الفاتح</button></div>
+          <div class="readerTools" id="readerTools"><button id="readerSmaller" class="softButton">A−</button><button id="readerLarger" class="softButton">A+</button><button id="readerTheme" class="softButton">الوضع الفاتح</button></div>
           <div id="readerPage" class="readerPage"></div>
-          <div class="readerNav"><button id="readerPrev" class="softButton">السابقة</button><button id="readerNext" class="primary">التالية</button></div>
-          <a id="readerPdf" class="pdfLink hidden" target="_blank" rel="noopener">فتح ملف PDF</a>
+          <iframe id="readerPdfFrame" class="readerPdfFrame hidden" title="قارئ ملف PDF" loading="lazy"></iframe>
+          <p id="pdfProgressNote" class="muted compact hidden">ملف PDF مفتوح داخل التطبيق. حفظ رقم الصفحة الحالية غير متاح في عارض PDF المدمج بالمتصفح.</p>
+          <div class="readerNav" id="readerNav"><button id="readerPrev" class="softButton">السابقة</button><button id="readerNext" class="primary">التالية</button></div>
+          <a id="readerPdf" class="pdfLink hidden" target="_blank" rel="noopener">فتح ملف PDF خارجيًا إذا لم يظهر هنا</a>
         </article>
       </section>
 

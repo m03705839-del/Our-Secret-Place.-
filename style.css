@@ -786,3 +786,19 @@ main {
 .readerNav{justify-content:space-between;}
 .pdfLink{display:inline-block;margin-top:13px;color:var(--accent);font-size:12px;}
 @media(max-width:420px){.bookCard{grid-template-columns:84px 1fr;gap:10px;padding:10px;}.bookCover{height:125px;}.memoryCard{min-height:58px;}.nav button small{font-size:8px;}}
+
+
+/* Quiz challenge clarity */
+.quizFieldLabel{display:block;margin:8px 2px 2px;color:var(--accent);font-size:11px;font-weight:700;}
+.quizEntry{padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:14px;background:#141820;}
+.quizEntry>b{display:block;line-height:1.7;margin:6px 0 10px;}
+.quizReply{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;}
+.quizReply input{min-width:0;margin:0;}
+.quizReply button{font-size:11px;padding:10px;}
+.quizOwnerAnswer{padding:9px 11px;border-radius:10px;background:#d8b98e12;color:var(--muted);font-size:11px;}
+.quizOwnerAnswer b{color:var(--accent);}
+.quizFeedback{display:block;color:var(--muted);font-size:11px;margin-top:7px;}
+.quizFeedback.correct{color:#8bd4a5;font-weight:700;}
+.guessHistory{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;}
+.guessHistory span{padding:5px 9px;border-radius:9px;background:var(--surface2);font-size:11px;color:var(--muted);}
+.readerPdfFrame{display:block;width:100%;height:68vh;min-height:420px;border:1px solid var(--line);border-radius:12px;background:#fff;}
