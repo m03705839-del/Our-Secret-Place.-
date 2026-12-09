@@ -981,8 +981,8 @@ async function deleteBook(id){const b=booksCache.find(x=>x.id===id);if(!b||!conf
   $('readerPage').classList.toggle('hidden',!!(b.pdfUrl||b.pdfStoredInFirestore));
   $('readerTools').classList.toggle('hidden',!!(b.pdfUrl||b.pdfStoredInFirestore));
   $('readerNav').classList.toggle('hidden',!(b.pdfUrl||b.pdfStoredInFirestore) && !(b.pages||[]).length);
-  if(b.pdfUrl){
-   $('readerPdf').href=b.pdfUrl;$('readerPdfStatus').textContent='جارٍ تحميل ملف PDF...';
+  if(b.pdfUrl||b.pdfStoredInFirestore){
+   $('readerPdf').classList.toggle('hidden',!b.pdfUrl);if(b.pdfUrl)$('readerPdf').href=b.pdfUrl;$('readerPdfStatus').textContent='جارٍ تحميل ملف PDF...';
    $('readerPdfCanvas').width=1;$('readerPdfCanvas').height=1;
    try{
     const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));
