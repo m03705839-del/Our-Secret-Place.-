@@ -25,6 +25,7 @@
 
   <nav id="menu" class="menu hidden" aria-label="القائمة الرئيسية">
     <button type="button" data-page="profile">الملف الشخصي</button>
+    <button type="button" data-page="library">المكتبة الإلكترونية</button>
     <button type="button" data-page="settings">الإعدادات</button>
     <button type="button" data-page="theme">المظهر والخلفية</button>
     <button type="button" data-page="notifications">الإشعارات</button>
@@ -144,6 +145,69 @@
 
           <div id="quizList" class="feed"></div>
         </article>
+
+        <article class="gamecard newGameCard" id="memoryGame">
+          <div class="cardTop"><h3>🧩 Memory — تطابق الكروت</h3><span class="tag">للاعبين أو فردي</span></div>
+          <p class="muted compact">اكشف كرتين وحاول تلاقي كل زوج متشابه.</p>
+          <div class="gameModes"><button class="selected" data-mode-game="memory" data-mode="online">تحدي أونلاين</button><button data-mode-game="memory" data-mode="solo">فردي</button></div>
+          <p id="memoryStatus" class="gameStatus">ابدأوا لعبة جديدة.</p>
+          <div id="memoryBoard" class="memoryBoard"></div>
+          <div class="gameActions"><button id="memoryStart" class="primary">لعبة جديدة</button><button id="memoryHide" class="softButton">إخفاء الكروت وتبديل الدور</button></div>
+        </article>
+
+        <article class="gamecard newGameCard" id="choiceGame">
+          <div class="cardTop"><h3>⚖️ Choice — تختار إيه؟</h3><span class="tag">اختاروا وقارنوا</span></div>
+          <div class="gameModes"><button class="selected" data-mode-game="choice" data-mode="online">تحدي أونلاين</button><button data-mode-game="choice" data-mode="solo">فردي</button></div>
+          <p id="choiceQuestion" class="choiceQuestion">اضغط «سؤال جديد» للبدء.</p>
+          <div class="choices"><button data-choice-game="A" id="choiceA">الاختيار الأول</button><button data-choice-game="B" id="choiceB">الاختيار الثاني</button></div>
+          <p id="choiceStatus" class="gameStatus">اختار إجابتك.</p>
+          <button id="choiceNext" class="softButton">سؤال جديد</button>
+        </article>
+
+        <article class="gamecard newGameCard" id="guessGame">
+          <div class="cardTop"><h3>🔎 Guess — خمن الكلمة</h3><span class="tag">تحدي الكلمات</span></div>
+          <div class="gameModes"><button class="selected" data-mode-game="guess" data-mode="online">تحدي أونلاين</button><button data-mode-game="guess" data-mode="solo">فردي</button></div>
+          <p id="guessHint" class="choiceQuestion">اضغط «تحدي جديد» لعرض التلميح.</p>
+          <div class="guessRow"><input id="guessInput" type="text" placeholder="اكتب تخمينك"><button id="guessSend" class="primary">تخمين</button></div>
+          <p id="guessStatus" class="gameStatus">مستعد؟</p>
+          <button id="guessNext" class="softButton">تحدي جديد</button>
+        </article>
+
+        <article class="gamecard newGameCard" id="wheelGame">
+          <div class="cardTop"><h3>🎡 Wheel — عجلة التحديات</h3><span class="tag">نتيجة عشوائية</span></div>
+          <div class="gameModes"><button class="selected" data-mode-game="wheel" data-mode="online">تحدي أونلاين</button><button data-mode-game="wheel" data-mode="solo">فردي</button></div>
+          <div class="wheelFace" id="wheelFace">✦</div>
+          <p id="wheelStatus" class="gameStatus">لف العجلة وشوف تحديك.</p>
+          <button id="wheelSpin" class="primary">لف العجلة</button>
+        </article>
+      </section>
+
+      <section id="library" class="page">
+        <div class="sectionhead"><h2>المكتبة الإلكترونية</h2><span class="muted">Our bookshelf</span></div>
+        <div class="editor" id="bookEditor">
+          <h3 id="bookFormTitle">＋ إضافة كتاب جديد</h3>
+          <input id="bookTitle" type="text" placeholder="عنوان الكتاب">
+          <input id="bookAuthor" type="text" placeholder="اسم المؤلف">
+          <input id="bookPageCount" type="number" min="1" placeholder="عدد صفحات الكتاب (اختياري)">
+          <textarea id="bookDescription" placeholder="وصف قصير للكتاب"></textarea>
+          <label class="settingsField">غلاف الكتاب (اختياري)<input id="bookCover" type="file" accept="image/*"></label>
+          <label class="settingsField">ملف PDF (اختياري)<input id="bookPdf" type="file" accept="application/pdf,.pdf"></label>
+          <label class="settingsField">نص الكتاب للقراءة داخل التطبيق
+            <textarea id="bookPages" placeholder="اكتب الصفحة الأولى هنا، ثم ضع === صفحة جديدة === وبعدها الصفحة التالية..." rows="7"></textarea>
+          </label>
+          <small class="muted compact">افصل كل صفحة عن التالية بالسطر: === صفحة جديدة ===. يمكن إضافة PDF مع النص معًا.</small>
+          <div class="gameActions"><button id="saveBook" class="primary">حفظ الكتاب</button><button id="cancelBookEdit" class="softButton hidden">إلغاء التعديل</button></div>
+          <p id="bookFormStatus" class="muted compact"></p>
+        </div>
+        <div id="bookList" class="bookGrid"><p class="muted">جاري تحميل الكتب...</p></div>
+        <article id="bookReader" class="bookReader hidden">
+          <div class="readerTop"><button id="closeReader" class="softButton">← المكتبة</button><span id="readerCount" class="tag">صفحة 1</span></div>
+          <h3 id="readerTitle"></h3><p id="readerAuthor" class="muted compact"></p>
+          <div class="readerTools"><button id="readerSmaller" class="softButton">A−</button><button id="readerLarger" class="softButton">A+</button><button id="readerTheme" class="softButton">الوضع الفاتح</button></div>
+          <div id="readerPage" class="readerPage"></div>
+          <div class="readerNav"><button id="readerPrev" class="softButton">السابقة</button><button id="readerNext" class="primary">التالية</button></div>
+          <a id="readerPdf" class="pdfLink hidden" target="_blank" rel="noopener">فتح ملف PDF</a>
+        </article>
       </section>
 
       <section id="moments" class="page">
@@ -169,6 +233,7 @@
     <button type="button" data-page="stories"><span>📖</span><small>الحكايات</small></button>
     <button type="button" data-page="memories"><span>♡</span><small>الذكريات</small></button>
     <button type="button" data-page="games"><span>🎮</span><small>الألعاب</small></button>
+    <button type="button" data-page="library"><span>📚</span><small>المكتبة</small></button>
     <button type="button" data-page="moments"><span>✦</span><small>اللحظات</small></button>
   </nav>
 

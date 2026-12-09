@@ -754,3 +754,35 @@ main {
 /* Use the couple artwork as the visible profile/app mark. */
 .avatar { padding: 3px; overflow: hidden; }
 .avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+
+
+/* New games and digital bookshelf */
+.gameModes{display:flex;gap:7px;margin:10px 0;}
+.gameModes button{flex:1;background:var(--surface2);border:1px solid var(--line);color:var(--muted);border-radius:11px;padding:8px;font-size:11px;}
+.gameModes button.selected{color:var(--accent);border-color:var(--accent);background:#d8b98e12;}
+.memoryBoard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:13px auto;max-width:370px;}
+.memoryCard{min-height:66px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#303642,#1a1e26);color:var(--accent);font-size:25px;}
+.memoryCard.matched{background:#91c9a81c;border-color:#91c9a866;}
+.memoryCard:disabled{opacity:1;}
+.gameActions,.bookActions,.readerNav,.readerTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+.choiceQuestion{padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);font-weight:700;line-height:1.8;}
+.choices button:disabled{opacity:.5;}
+.guessRow{display:flex;gap:8px;align-items:center;}
+.guessRow input{flex:1;min-width:0;}
+.wheelFace{width:112px;height:112px;border-radius:50%;margin:16px auto;display:grid;place-items:center;border:5px solid var(--accent);background:radial-gradient(circle,#3c3b3a,#191d24);color:var(--accent);font-size:42px;box-shadow:0 0 25px #d8b98e22;}
+.bookGrid{display:grid;gap:12px;margin:14px 0 25px;}
+.bookCard{display:grid;grid-template-columns:104px 1fr;gap:13px;padding:13px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#20242d,#191d24);}
+.bookCover{height:142px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;color:var(--accent);font-size:35px;overflow:hidden;}
+.bookCover img{width:100%;height:100%;object-fit:cover;}
+.bookInfo h3{margin:0 0 4px;font-size:15px;}
+.bookInfo p{font-size:11px;margin:4px 0;line-height:1.7;}
+.bookActions button,.bookActions a{font-size:10px;padding:7px 9px;text-decoration:none;}
+.dangerBook{color:#e49b9b!important;border-color:#e49b9b55!important;}
+.bookReader{padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);margin:12px 0 24px;}
+.readerTop{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.bookReader h3{margin:16px 0 0;}
+.readerPage{min-height:45vh;white-space:pre-wrap;line-height:2.05;padding:22px 18px;margin:12px 0;border-radius:13px;background:#11151b;color:#f5f3ef;border:1px solid var(--line);overflow-wrap:anywhere;}
+.readerPage.readerLight{background:#f4efe6;color:#29251f;border-color:#d8cdbb;}
+.readerNav{justify-content:space-between;}
+.pdfLink{display:inline-block;margin-top:13px;color:var(--accent);font-size:12px;}
+@media(max-width:420px){.bookCard{grid-template-columns:84px 1fr;gap:10px;padding:10px;}.bookCover{height:125px;}.memoryCard{min-height:58px;}.nav button small{font-size:8px;}}

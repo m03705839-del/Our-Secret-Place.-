@@ -11,7 +11,7 @@ service firebase.storage {
       allow read: if allowed();
       allow write: if allowed() && uid == request.auth.uid
         && request.resource.size < 30 * 1024 * 1024
-        && request.resource.contentType.matches('(image/.*|video/.*|audio/.*)');
+        && request.resource.contentType.matches('(image/.*|video/.*|audio/.*|application/pdf)');
     }
   }
 }

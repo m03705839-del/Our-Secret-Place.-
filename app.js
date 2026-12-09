@@ -1,7 +1,7 @@
 
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,addDoc,deleteDoc,onSnapshot,query,orderBy,serverTimestamp,doc,setDoc,runTransaction,limit} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,addDoc,deleteDoc,onSnapshot,query,orderBy,serverTimestamp,doc,setDoc,runTransaction,limit,getDoc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import {getStorage,ref,uploadBytes,getDownloadURL} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
 const firebaseConfig={
@@ -190,9 +190,10 @@ onAuthStateChanged(auth,async u=>{
  subscribe('memories',renderMemories);
  subscribe('moments',renderMoments);
  subscribe('quizzes',renderQuizzes);
-
+ subscribe('books',renderBooks);
  listenGame();
  listenRps();
+ listenNewGames();
 
  renderProfile();
 });
@@ -760,6 +761,115 @@ $('resetRps').onclick=async()=>{
 };
 
 
+
+/* ==============================
+   FOUR NEW GAMES
+============================== */
+const gameModes={memory:'online',choice:'online',guess:'online',wheel:'online'};
+const newGameData={memory:null,choice:null,guess:null,wheel:null};
+const soloGameData={memory:null,choice:null,guess:null,wheel:null};
+const choicePrompts=[
+ ['تسافر للماضي ولا المستقبل؟','الماضي','المستقبل'],
+ ['تعيش جنب البحر ولا وسط الجبال؟','جنب البحر','وسط الجبال'],
+ ['تقدر تطير ولا تختفي؟','تطير','تختفي'],
+ ['تفضل فيلم غموض ولا مغامرة؟','غموض','مغامرة'],
+ ['تسافر رحلة طويلة ولا تقضي يوم هادي؟','رحلة طويلة','يوم هادي'],
+ ['تعيش من غير ألعاب ولا من غير أفلام؟','من غير ألعاب','من غير أفلام'],
+ ['تختار قوة التحكم في الوقت ولا قراءة الأفكار؟','التحكم في الوقت','قراءة الأفكار']
+];
+const wordChallenges=[
+ {word:'قمر',hint:'جسم مضيء نراه في السماء ليلًا.'},
+ {word:'مفتاح',hint:'شيء نستخدمه لفتح الأبواب.'},
+ {word:'كتاب',hint:'له صفحات ونقرأ ما بداخله.'},
+ {word:'بحر',hint:'مسطح مائي واسع ومالح.'},
+ {word:'ساعة',hint:'تخبرنا بالوقت.'},
+ {word:'نجمة',hint:'تلمع في السماء.'},
+ {word:'مرآة',hint:'نرى انعكاسنا فيها.'},
+ {word:'مظلة',hint:'تحمينا من المطر.'}
+];
+const wheelChallenges=['احكِ موقفًا مضحكًا حصل لك.','اذكر 3 أشياء بتحبها.','قل اسم فيلم أو أنمي تنصح به.','احكِ عن مكان تتمنى تزوره.','ارسم شيئًا في 20 ثانية وخلي الطرف الثاني يخمنه.','اذكر ذكرى جميلة.','قل معلومة غريبة تعرفها.','اختار أغنية تصف مزاجك.'];
+const memorySymbols=['🌙','⭐','🎧','📚','🌸','🪐'];
+function shuffledMemory(){const a=[...memorySymbols,...memorySymbols].map((v,i)=>({id:i,value:v,open:false,matched:false}));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function listenNewGames(){
+ ['memory','choice','guess','wheel'].forEach(name=>unsubs.push(onSnapshot(refDoc('games',`new-${name}`),s=>{newGameData[name]=s.exists()?s.data():null;renderNewGame(name);},e=>showError('تعذر تحميل اللعبة',e))));
+}
+function setGameMode(name,mode){gameModes[name]=mode;document.querySelectorAll(`[data-mode-game="${name}"]`).forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));renderNewGame(name);}
+document.querySelectorAll('[data-mode-game]').forEach(b=>b.addEventListener('click',()=>setGameMode(b.dataset.modeGame,b.dataset.mode)));
+function gameDoc(name){return refDoc('games',`new-${name}`);}
+function renderNewGame(name){
+ const data=gameModes[name]==='solo'?soloGameData[name]:newGameData[name];
+ if(name==='memory'){
+  const board=$('memoryBoard');if(!board)return;
+  const cards=data?.cards||[];
+  board.innerHTML=cards.map((c,i)=>`<button class="memoryCard ${c.matched?'matched':''}" data-memory-card="${i}" ${c.matched||c.open||(!data||data.over)?'disabled':''}>${c.open||c.matched?escapeHTML(c.value):'✦'}</button>`).join('');
+  board.querySelectorAll('[data-memory-card]').forEach(b=>b.onclick=()=>flipMemory(Number(b.dataset.memoryCard)));
+  const turnName=data?.turnUid===ALLOWED[0]?'جاسر':'جنى';
+  $('memoryStatus').textContent=!data?'ابدأوا لعبة جديدة.':data.over?'🎉 خلصت اللعبة! كل الأزواج اتجمعت.':gameModes.memory==='solo'?`الأزواج المكتشفة: ${data.pairs||0} من 6 · المحاولات: ${data.moves||0}`:`الدور على ${turnName} · الأزواج: ${data.pairs||0}/6 · المحاولات: ${data.moves||0}`;
+ }
+ if(name==='choice'){
+  const prompt=data?.prompt;
+  $('choiceQuestion').textContent=prompt?.q||'اضغط «سؤال جديد» للبدء.';
+  $('choiceA').textContent=prompt?.a||'الاختيار الأول';$('choiceB').textContent=prompt?.b||'الاختيار الثاني';
+  $('choiceA').disabled=!prompt||!!data?.answers?.[user?.uid];$('choiceB').disabled=!prompt||!!data?.answers?.[user?.uid];
+  const answers=data?.answers||{};const count=Object.keys(answers).length;
+  $('choiceStatus').textContent=!prompt?'اختار سؤالًا للبدء.':gameModes.choice==='solo'?(answers[user.uid]?'تم تسجيل اختيارك.':'اختار إجابتك.'):(count===2?`جاسر: ${answers[ALLOWED[0]]==='A'?prompt.a:prompt.b} · جنى: ${answers[ALLOWED[1]]==='A'?prompt.a:prompt.b}`:answers[user.uid]?'اختيارك اتسجل. مستنيين الطرف التاني.':'اختار إجابتك.');
+ }
+ if(name==='guess'){
+  $('guessHint').textContent=data?.hint?`التلميح: ${data.hint}`:'اضغط «تحدي جديد» لعرض التلميح.';
+  $('guessInput').disabled=!data||!!data.solved;$('guessSend').disabled=!data||!!data.solved;
+  $('guessStatus').textContent=!data?'مستعد؟':data.solved?`🎉 الإجابة: ${data.word} — الفائز: ${data.winnerName||'تم الحل'}`:`التخمينات: ${(data.guesses||[]).length} · اكتب إجابتك.`;
+ }
+ if(name==='wheel'){
+  const results=data?.results||{};const mine=results[user?.uid];
+  $('wheelFace').textContent=mine?'✦':'☾';
+  $('wheelStatus').textContent=gameModes.wheel==='solo'?(mine||'لف العجلة وشوف تحديك.'):Object.keys(results).length?`نتيجتك: ${mine||'لسه ما لفيتش'} · الطرف الآخر: ${results[ALLOWED.find(x=>x!==user.uid)]||'لم يلف بعد'}`:'لف العجلة وشوف تحديك.';
+ }
+}
+async function startMemory(){
+ const state={cards:shuffledMemory(),selected:[],turnUid:ALLOWED[0],pairs:0,moves:0,over:false,uid:user.uid};
+ if(gameModes.memory==='solo'){soloGameData.memory=state;renderNewGame('memory');return;}
+ try{await setDoc(gameDoc('memory'),state);toast('بدأت لعبة الذاكرة — جاسر يبدأ');}catch(e){showError('تعذر بدء لعبة الذاكرة',e);}
+}
+$('memoryStart').onclick=startMemory;
+async function flipMemory(i){
+ try{
+  if(gameModes.memory==='solo'){
+   const d=soloGameData.memory;if(!d||d.selected.length>=2)return;
+   const cards=d.cards.map(c=>({...c}));if(cards[i].open||cards[i].matched)return;
+   cards[i].open=true;d.selected.push(i);
+   if(d.selected.length===2){const [a,b]=d.selected;d.moves++;if(cards[a].value===cards[b].value){cards[a].matched=cards[b].matched=true;d.pairs++;d.selected=[];if(d.pairs===6)d.over=true;} }
+   d.cards=cards;soloGameData.memory=d;renderNewGame('memory');return;
+  }
+  await runTransaction(db,async tx=>{const r=gameDoc('memory'),s=await tx.get(r);if(!s.exists())throw new Error('ابدأ لعبة جديدة أولًا.');const d=s.data();if(d.turnUid!==user.uid)throw new Error('استنى دورك.');if(d.over||d.selected?.length>=2)return;const cards=d.cards.map(c=>({...c}));if(cards[i].open||cards[i].matched)return;cards[i].open=true;const selected=[...(d.selected||[]),i];let pairs=d.pairs||0,moves=d.moves||0,turnUid=d.turnUid,over=false;if(selected.length===2){moves++;if(cards[selected[0]].value===cards[selected[1]].value){cards[selected[0]].matched=cards[selected[1]].matched=true;pairs++;selected.length=0;if(pairs===6)over=true;} }tx.set(r,{...d,cards,selected,pairs,moves,turnUid,over,uid:d.uid||user.uid,updatedAt:serverTimestamp()});});
+ }catch(e){toast(e.message||'تعذر كشف الكرت');}
+}
+$('memoryHide').onclick=async()=>{
+ if(gameModes.memory==='solo'){const d=soloGameData.memory;if(!d||d.selected.length!==2)return;d.cards=d.cards.map(c=>c.matched?c:{...c,open:false});d.selected=[];renderNewGame('memory');return;}
+ try{await runTransaction(db,async tx=>{const r=gameDoc('memory'),s=await tx.get(r);if(!s.exists())return;const d=s.data();if(d.turnUid!==user.uid)throw new Error('مش دورك.');if((d.selected||[]).length!==2)throw new Error('اكشف كرتين الأول.');const cards=d.cards.map(c=>c.matched?c:{...c,open:false});tx.set(r,{...d,cards,selected:[],turnUid:ALLOWED.find(x=>x!==user.uid),updatedAt:serverTimestamp()});});}catch(e){toast(e.message);}
+};
+async function nextChoice(){const prompt=choicePrompts[Math.floor(Math.random()*choicePrompts.length)];const state={prompt:{q:prompt[0],a:prompt[1],b:prompt[2]},answers:{},uid:user.uid};if(gameModes.choice==='solo'){soloGameData.choice=state;renderNewGame('choice');return;}try{await setDoc(gameDoc('choice'),state);toast('سؤال جديد!');}catch(e){showError('تعذر تحميل السؤال',e);}}
+$('choiceNext').onclick=nextChoice;
+document.querySelectorAll('[data-choice-game]').forEach(b=>b.onclick=async()=>{const pick=b.dataset.choiceGame;try{if(gameModes.choice==='solo'){const d=soloGameData.choice;if(!d)return;d.answers={[user.uid]:pick};renderNewGame('choice');return;}await runTransaction(db,async tx=>{const r=gameDoc('choice'),s=await tx.get(r);if(!s.exists())throw new Error('ابدأ بسؤال جديد.');const d=s.data(),answers={...(d.answers||{})};if(answers[user.uid])throw new Error('سجلت اختيارك بالفعل.');answers[user.uid]=pick;tx.set(r,{...d,answers,updatedAt:serverTimestamp()});});}catch(e){toast(e.message);}});
+async function nextGuess(){const challenge=wordChallenges[Math.floor(Math.random()*wordChallenges.length)];const state={word:challenge.word,hint:challenge.hint,guesses:[],solved:false,uid:user.uid};if(gameModes.guess==='solo'){soloGameData.guess=state;renderNewGame('guess');return;}try{await setDoc(gameDoc('guess'),state);toast('بدأ تحدي جديد!');}catch(e){showError('تعذر بدء التحدي',e);}}
+$('guessNext').onclick=nextGuess;
+$('guessSend').onclick=async()=>{const guess=$('guessInput').value.trim();if(!guess)return toast('اكتب تخمينك الأول.');try{if(gameModes.guess==='solo'){const d=soloGameData.guess;if(!d)return;if(guess.replace(/[أإآ]/g,'ا')===d.word.replace(/[أإآ]/g,'ا')){d.solved=true;d.winnerName='أنت';}else{d.guesses.push(guess);}soloGameData.guess=d;renderNewGame('guess');$('guessInput').value='';return;}await runTransaction(db,async tx=>{const r=gameDoc('guess'),s=await tx.get(r);if(!s.exists())throw new Error('ابدأ تحديًا جديدًا.');const d=s.data();if(d.solved)throw new Error('تم حل التحدي بالفعل.');const norm=x=>String(x).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/\s/g,'');const right=norm(guess)===norm(d.word);tx.set(r,{...d,guesses:[...(d.guesses||[]),guess],solved:right,winnerName:right?(user.uid===ALLOWED[0]?'جاسر':'جنى'):'',updatedAt:serverTimestamp()});});$('guessInput').value='';}catch(e){toast(e.message||'تعذر تسجيل التخمين');}};
+$('wheelSpin').onclick=async()=>{const result=wheelChallenges[Math.floor(Math.random()*wheelChallenges.length)];if(gameModes.wheel==='solo'){soloGameData.wheel={results:{[user.uid]:result}};renderNewGame('wheel');return;}try{await runTransaction(db,async tx=>{const r=gameDoc('wheel'),s=await tx.get(r),d=s.exists()?s.data():{results:{}};const results={...(d.results||{}),[user.uid]:result};tx.set(r,{results,uid:d.uid||user.uid,updatedAt:serverTimestamp()});});}catch(e){showError('تعذر لف العجلة',e);}};
+
+/* ==============================
+   DIGITAL BOOKSHELF + READER
+============================== */
+let booksCache=[];let editingBookId=null;let activeBook=null;let readerPageIndex=0;let readerFontSize=18;let readerLight=false;
+function renderBooks(items){booksCache=items;const list=$('bookList');if(!list)return;list.innerHTML=items.slice().sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).map(book=>`<article class="bookCard"><div class="bookCover">${book.coverUrl?`<img src="${escapeHTML(book.coverUrl)}" alt="غلاف ${escapeHTML(book.title)}">`:'📖'}</div><div class="bookInfo"><h3>${escapeHTML(book.title)}</h3><p class="muted compact">${escapeHTML(book.author||'مؤلف غير محدد')}</p><p>${escapeHTML(book.description||'لا يوجد وصف.')}</p><small class="muted">${Number(book.pageCount||0)} صفحة</small><div class="bookActions"><button class="primary" data-read-book="${escapeHTML(book.id)}">قراءة</button>${book.pdfUrl?`<a class="softButton" href="${escapeHTML(book.pdfUrl)}" target="_blank" rel="noopener">PDF</a>`:''}<button class="softButton" data-edit-book="${escapeHTML(book.id)}">تعديل</button><button class="softButton dangerBook" data-delete-book="${escapeHTML(book.id)}">حذف</button></div></div></article>`).join('')||'<p class="muted">المكتبة لسه فاضية. أضفوا أول كتاب من النموذج بالأعلى.</p>';list.querySelectorAll('[data-read-book]').forEach(b=>b.onclick=()=>openBook(b.dataset.readBook));list.querySelectorAll('[data-edit-book]').forEach(b=>b.onclick=()=>editBook(b.dataset.editBook));list.querySelectorAll('[data-delete-book]').forEach(b=>b.onclick=()=>deleteBook(b.dataset.deleteBook));}
+function pagesFromText(text){return String(text||'').split(/\n\s*=== صفحة جديدة ===\s*\n/g).map(x=>x.trim()).filter(Boolean);}
+function clearBookForm(){editingBookId=null;$('bookFormTitle').textContent='＋ إضافة كتاب جديد';['bookTitle','bookAuthor','bookPageCount','bookDescription','bookPages','bookCover','bookPdf'].forEach(id=>$(id).value='');$('cancelBookEdit').classList.add('hidden');$('saveBook').textContent='حفظ الكتاب';}
+$('cancelBookEdit').onclick=clearBookForm;
+$('saveBook').onclick=async()=>{const title=$('bookTitle').value.trim(),author=$('bookAuthor').value.trim(),description=$('bookDescription').value.trim(),pages=pagesFromText($('bookPages').value),manualPageCount=Number($('bookPageCount').value)||0,coverFile=$('bookCover').files[0],pdfFile=$('bookPdf').files[0];if(!title)return toast('اكتب عنوان الكتاب.');if(!pages.length&&!pdfFile&&!editingBookId)return toast('أضف نص صفحات الكتاب أو ملف PDF.');if(pdfFile&&pdfFile.type!=='application/pdf'&&!pdfFile.name.toLowerCase().endsWith('.pdf'))return toast('اختار ملف PDF صحيح.');const btn=$('saveBook');btn.disabled=true;$('bookFormStatus').textContent='جارٍ حفظ الكتاب والملفات...';try{let existing=booksCache.find(x=>x.id===editingBookId)||{};let coverUrl=existing.coverUrl||'',pdfUrl=existing.pdfUrl||'',coverPath=existing.coverPath||'',pdfPath=existing.pdfPath||'';if(coverFile){const m=await uploadMedia(coverFile,'book-covers');coverUrl=m.url;coverPath=m.path;}if(pdfFile){if(pdfFile.size>30*1024*1024)throw new Error('حجم ملف PDF أكبر من 30 ميجابايت.');const m=await uploadMedia(pdfFile,'book-pdfs');pdfUrl=m.url;pdfPath=m.path;}const payload={title,author,description,pages,pageCount:manualPageCount||pages.length||Number(existing.pageCount||0),coverUrl,coverPath,pdfUrl,pdfPath,uid:user.uid,updatedAt:serverTimestamp()};if(editingBookId){await setDoc(refDoc('books',editingBookId),payload,{merge:true});toast('تم تحديث الكتاب.');}else{await addItem('books',payload);toast('تمت إضافة الكتاب للمكتبة.');}clearBookForm();$('bookFormStatus').textContent='';}catch(e){showError('تعذر حفظ الكتاب',e);$('bookFormStatus').textContent=e.message||'حدث خطأ.';}finally{btn.disabled=false;}};
+function editBook(id){const b=booksCache.find(x=>x.id===id);if(!b)return;editingBookId=id;$('bookFormTitle').textContent='✎ تعديل بيانات الكتاب';$('bookTitle').value=b.title||'';$('bookAuthor').value=b.author||'';$('bookPageCount').value=b.pageCount||'';$('bookDescription').value=b.description||'';$('bookPages').value=(b.pages||[]).join('\n\n=== صفحة جديدة ===\n\n');$('cancelBookEdit').classList.remove('hidden');$('saveBook').textContent='حفظ التعديلات';$('bookEditor').scrollIntoView({behavior:'smooth'});}
+async function deleteBook(id){const b=booksCache.find(x=>x.id===id);if(!b||!confirm(`حذف كتاب «${b.title}»؟`))return;try{await deleteDoc(refDoc('books',id));toast('تم حذف الكتاب من المكتبة.');}catch(e){showError('تعذر حذف الكتاب (قد يكون أضافه الحساب الآخر)',e);}}
+async function openBook(id){const b=booksCache.find(x=>x.id===id);if(!b)return;activeBook=b;readerPageIndex=0;readerFontSize=18;readerLight=false;$('bookEditor').classList.add('hidden');$('bookList').classList.add('hidden');$('bookReader').classList.remove('hidden');$('readerTitle').textContent=b.title;$('readerAuthor').textContent=b.author||'';$('readerPdf').classList.toggle('hidden',!b.pdfUrl);if(b.pdfUrl)$('readerPdf').href=b.pdfUrl;const pages=b.pages||[];if(!pages.length){$('readerPage').textContent='هذا الكتاب مرفوع بصيغة PDF فقط. استخدم زر فتح ملف PDF لقراءته.';$('readerPrev').disabled=true;$('readerNext').disabled=true;$('readerCount').textContent='PDF';return;}try{const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));if(progress.exists())readerPageIndex=Math.min(Math.max(0,Number(progress.data().page||0)),pages.length-1);}catch(e){console.warn('read progress',e);}drawReaderPage();}
+function drawReaderPage(){if(!activeBook)return;const pages=activeBook.pages||[];if(!pages.length)return;readerPageIndex=Math.max(0,Math.min(readerPageIndex,pages.length-1));$('readerPage').textContent=pages[readerPageIndex];$('readerPage').style.fontSize=readerFontSize+'px';$('readerPage').classList.toggle('readerLight',readerLight);$('readerCount').textContent=`صفحة ${readerPageIndex+1} من ${pages.length}`;$('readerPrev').disabled=readerPageIndex===0;$('readerNext').disabled=readerPageIndex===pages.length-1;setDoc(refDoc('bookProgress',`${user.uid}_${activeBook.id}`),{uid:user.uid,bookId:activeBook.id,page:readerPageIndex,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save progress',e));}
+$('readerPrev').onclick=()=>{readerPageIndex--;drawReaderPage();};$('readerNext').onclick=()=>{readerPageIndex++;drawReaderPage();};$('readerSmaller').onclick=()=>{readerFontSize=Math.max(14,readerFontSize-2);drawReaderPage();};$('readerLarger').onclick=()=>{readerFontSize=Math.min(28,readerFontSize+2);drawReaderPage();};$('readerTheme').onclick=()=>{readerLight=!readerLight;$('readerTheme').textContent=readerLight?'الوضع الداكن':'الوضع الفاتح';drawReaderPage();};$('closeReader').onclick=()=>{$('bookReader').classList.add('hidden');$('bookEditor').classList.remove('hidden');$('bookList').classList.remove('hidden');activeBook=null;};
+
 /* ==============================
    QUIZ CHALLENGES
 ============================== */
@@ -915,6 +1025,7 @@ function setPage(page){
   'stories',
   'memories',
   'games',
+  'library',
   'moments'
  ].includes(page)){
   $(page).classList.add('active');
@@ -936,7 +1047,8 @@ function setPage(page){
   theme:'المظهر والخلفية',
   notifications:'الإشعارات',
   privacy:'الخصوصية والأمان',
-  about:'حول التطبيق'
+  about:'حول التطبيق',
+  library:'المكتبة الإلكترونية'
  };
 
  $('otherTitle').textContent=titles[page]||'الإعدادات';

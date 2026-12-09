@@ -7,6 +7,12 @@ service cloud.firestore {
         'DfALR3pxveVCZzRX3Bel9snkpkU2'
       ];
     }
+    // Both approved accounts can manage shared library entries.
+    match /privatePair/data/books/{bookId} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if allowed();
+    }
     match /privatePair/data/{collection}/{docId} {
       allow read: if allowed();
       allow create: if allowed() && request.resource.data.uid == request.auth.uid;
