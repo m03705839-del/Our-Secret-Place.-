@@ -113,6 +113,32 @@ async function uploadMedia(file,folder){
 }
 
 
+/* PDF files are stored in Firestore chunks so the app does not require Firebase Storage/Blaze.
+   Each chunk is kept comfortably below Firestore's 1 MiB document limit. */
+const PDF_CHUNK_BYTES=350*1024;
+function bytesToBase64(bytes){let binary='';const step=0x8000;for(let i=0;i<bytes.length;i+=step)binary+=String.fromCharCode(...bytes.subarray(i,i+step));return btoa(binary);}
+function base64ToBytes(value){const binary=atob(value);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;}
+async function savePdfInFirestore(file){
+ if(!user)throw new Error('سجّل الدخول أولًا');
+ if(file.size>30*1024*1024)throw new Error('حجم ملف PDF أكبر من الحد الأقصى المسموح به وهو 30 ميجابايت.');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const ids=[];const total=Math.ceil(bytes.length/PDF_CHUNK_BYTES);
+ for(let i=0;i<total;i++){
+  $('bookFormStatus').textContent=`جارٍ حفظ ملف PDF (${i+1}/${total})...`;
+  const part=bytes.subarray(i*PDF_CHUNK_BYTES,Math.min((i+1)*PDF_CHUNK_BYTES,bytes.length));
+  const chunkRef=doc(col('bookPdfChunks'));
+  await setDoc(chunkRef,{uid:user.uid,base64:bytesToBase64(part),index:i,createdAt:serverTimestamp()});
+  ids.push(chunkRef.id);
+ }
+ return {pdfChunkIds:ids,pdfSize:file.size,pdfName:file.name,pdfStoredInFirestore:true};
+}
+async function loadPdfFromFirestore(book){
+ if(!Array.isArray(book.pdfChunkIds)||!book.pdfChunkIds.length)throw new Error('ملف PDF غير موجود في التخزين.');
+ const parts=[];let total=0;
+ for(const id of book.pdfChunkIds){const snap=await getDoc(refDoc('bookPdfChunks',id));if(!snap.exists())throw new Error('جزء من ملف PDF غير موجود.');const bytes=base64ToBytes(snap.data().base64||'');parts.push(bytes);total+=bytes.length;}
+ const merged=new Uint8Array(total);let offset=0;for(const part of parts){merged.set(part,offset);offset+=part.length;}return merged;
+}
+
 /* ==============================
    LOGIN
 ============================== */
@@ -941,7 +967,7 @@ function renderBooks(items){booksCache=items;const list=$('bookList');if(!list)r
 function pagesFromText(text){return String(text||'').split(/\n\s*=== صفحة جديدة ===\s*\n/g).map(x=>x.trim()).filter(Boolean);}
 function clearBookForm(){editingBookId=null;$('bookFormTitle').textContent='＋ إضافة كتاب جديد';['bookTitle','bookAuthor','bookPageCount','bookDescription','bookPages','bookCover','bookPdf'].forEach(id=>$(id).value='');$('cancelBookEdit').classList.add('hidden');$('saveBook').textContent='حفظ الكتاب';}
 $('cancelBookEdit').onclick=clearBookForm;
-$('saveBook').onclick=async()=>{const title=$('bookTitle').value.trim(),author=$('bookAuthor').value.trim(),description=$('bookDescription').value.trim(),pages=pagesFromText($('bookPages').value),manualPageCount=Number($('bookPageCount').value)||0,coverFile=$('bookCover').files[0],pdfFile=$('bookPdf').files[0];if(!title)return toast('اكتب عنوان الكتاب.');if(!pages.length&&!pdfFile&&!editingBookId)return toast('أضف نص صفحات الكتاب أو ملف PDF.');if(pdfFile&&pdfFile.type!=='application/pdf'&&!pdfFile.name.toLowerCase().endsWith('.pdf'))return toast('اختار ملف PDF صحيح.');const btn=$('saveBook');btn.disabled=true;$('bookFormStatus').textContent='جارٍ حفظ الكتاب والملفات...';try{let existing=booksCache.find(x=>x.id===editingBookId)||{};let coverUrl=existing.coverUrl||'',pdfUrl=existing.pdfUrl||'',coverPath=existing.coverPath||'',pdfPath=existing.pdfPath||'';if(coverFile){const m=await uploadMedia(coverFile,'book-covers');coverUrl=m.url;coverPath=m.path;}if(pdfFile){if(pdfFile.size>30*1024*1024)throw new Error('حجم ملف PDF أكبر من 30 ميجابايت.');const m=await uploadMedia(pdfFile,'book-pdfs');pdfUrl=m.url;pdfPath=m.path;}const payload={title,author,description,pages,pageCount:manualPageCount||pages.length||Number(existing.pageCount||0),coverUrl,coverPath,pdfUrl,pdfPath,uid:user.uid,updatedAt:serverTimestamp()};if(editingBookId){await setDoc(refDoc('books',editingBookId),payload,{merge:true});toast('تم تحديث الكتاب.');}else{await addItem('books',payload);toast('تمت إضافة الكتاب للمكتبة.');}clearBookForm();$('bookFormStatus').textContent='';}catch(e){showError('تعذر حفظ الكتاب',e);$('bookFormStatus').textContent=e.message||'حدث خطأ.';}finally{btn.disabled=false;}};
+$('saveBook').onclick=async()=>{const title=$('bookTitle').value.trim(),author=$('bookAuthor').value.trim(),description=$('bookDescription').value.trim(),pages=pagesFromText($('bookPages').value),manualPageCount=Number($('bookPageCount').value)||0,coverFile=$('bookCover').files[0],pdfFile=$('bookPdf').files[0];if(!title)return toast('اكتب عنوان الكتاب.');if(!pages.length&&!pdfFile&&!editingBookId)return toast('أضف نص صفحات الكتاب أو ملف PDF.');if(pdfFile&&pdfFile.type!=='application/pdf'&&!pdfFile.name.toLowerCase().endsWith('.pdf'))return toast('اختار ملف PDF صحيح.');const btn=$('saveBook');btn.disabled=true;$('bookFormStatus').textContent='جارٍ حفظ بيانات الكتاب...';try{let existing=booksCache.find(x=>x.id===editingBookId)||{};let coverUrl=existing.coverUrl||'',coverPath=existing.coverPath||'';if(coverFile)throw new Error('رفع غلاف جديد يحتاج خدمة التخزين المدفوعة حاليًا. احفظ الكتاب بدون غلاف.');let pdfData={pdfUrl:existing.pdfUrl||'',pdfPath:existing.pdfPath||'',pdfChunkIds:existing.pdfChunkIds||[],pdfStoredInFirestore:!!existing.pdfStoredInFirestore,pdfSize:existing.pdfSize||0,pdfName:existing.pdfName||''};if(pdfFile){pdfData=await savePdfInFirestore(pdfFile);}const payload={title,author,description,pages,pageCount:manualPageCount||pages.length||Number(existing.pageCount||0),coverUrl,coverPath,...pdfData,uid:user.uid,updatedAt:serverTimestamp()};if(editingBookId){await setDoc(refDoc('books',editingBookId),payload,{merge:true});toast('تم تحديث الكتاب.');}else{await addItem('books',payload);toast('تمت إضافة الكتاب للمكتبة.');}clearBookForm();$('bookFormStatus').textContent='';}catch(e){showError('تعذر حفظ الكتاب',e);$('bookFormStatus').textContent=e.message||'حدث خطأ.';}finally{btn.disabled=false;}};
 function editBook(id){const b=booksCache.find(x=>x.id===id);if(!b)return;editingBookId=id;$('bookFormTitle').textContent='✎ تعديل بيانات الكتاب';$('bookTitle').value=b.title||'';$('bookAuthor').value=b.author||'';$('bookPageCount').value=b.pageCount||'';$('bookDescription').value=b.description||'';$('bookPages').value=(b.pages||[]).join('\n\n=== صفحة جديدة ===\n\n');$('cancelBookEdit').classList.remove('hidden');$('saveBook').textContent='حفظ التعديلات';$('bookEditor').scrollIntoView({behavior:'smooth'});}
 async function deleteBook(id){const b=booksCache.find(x=>x.id===id);if(!b||!confirm(`حذف كتاب «${b.title}»؟`))return;try{await deleteDoc(refDoc('books',id));toast('تم حذف الكتاب من المكتبة.');}catch(e){showError('تعذر حذف الكتاب (قد يكون أضافه الحساب الآخر)',e);}}
  async function openBook(id){
@@ -950,11 +976,11 @@ async function deleteBook(id){const b=booksCache.find(x=>x.id===id);if(!b||!conf
   if(pdfRenderTask){try{pdfRenderTask.cancel();}catch(e){}pdfRenderTask=null;}
   $('bookEditor').classList.add('hidden');$('bookList').classList.add('hidden');$('bookReader').classList.remove('hidden');
   $('readerTitle').textContent=b.title;$('readerAuthor').textContent=b.author||'';
-  $('readerPdf').classList.toggle('hidden',!b.pdfUrl);
-  $('readerPdfCanvasWrap').classList.toggle('hidden',!b.pdfUrl);
-  $('readerPage').classList.toggle('hidden',!!b.pdfUrl);
-  $('readerTools').classList.toggle('hidden',!!b.pdfUrl);
-  $('readerNav').classList.toggle('hidden',!b.pdfUrl && !(b.pages||[]).length);
+  $('readerPdf').classList.toggle('hidden',!(b.pdfUrl||b.pdfStoredInFirestore));
+  $('readerPdfCanvasWrap').classList.toggle('hidden',!(b.pdfUrl||b.pdfStoredInFirestore));
+  $('readerPage').classList.toggle('hidden',!!(b.pdfUrl||b.pdfStoredInFirestore));
+  $('readerTools').classList.toggle('hidden',!!(b.pdfUrl||b.pdfStoredInFirestore));
+  $('readerNav').classList.toggle('hidden',!(b.pdfUrl||b.pdfStoredInFirestore) && !(b.pages||[]).length);
   if(b.pdfUrl){
    $('readerPdf').href=b.pdfUrl;$('readerPdfStatus').textContent='جارٍ تحميل ملف PDF...';
    $('readerPdfCanvas').width=1;$('readerPdfCanvas').height=1;
@@ -962,7 +988,8 @@ async function deleteBook(id){const b=booksCache.find(x=>x.id===id);if(!b||!conf
     const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));
     if(progress.exists())readerPageIndex=Math.max(0,Number(progress.data().page||0));
     const pdfjs=await getPdfJs();
-    pdfDocument=await pdfjs.getDocument({url:b.pdfUrl}).promise;
+    const pdfData=b.pdfStoredInFirestore?await loadPdfFromFirestore(b):null;
+     pdfDocument=await pdfjs.getDocument(pdfData?{data:pdfData}:{url:b.pdfUrl}).promise;
     readerPageIndex=Math.min(readerPageIndex,pdfDocument.numPages-1);
     $('readerPdfStatus').textContent='';$('readerNav').classList.remove('hidden');
     $('readerCount').textContent=`صفحة ${readerPageIndex+1} من ${pdfDocument.numPages}`;
