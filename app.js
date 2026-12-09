@@ -934,7 +934,9 @@ $('wheelSpin').onclick=async()=>{const result=pickFreshGame('wheel',wheelChallen
 /* ==============================
    DIGITAL BOOKSHELF + READER
 ============================== */
-let booksCache=[];let editingBookId=null;let activeBook=null;let readerPageIndex=0;let readerFontSize=18;let readerLight=false;
+let booksCache=[];let editingBookId=null;let activeBook=null;let readerPageIndex=0;let readerFontSize=18;let readerLight=false;let pdfDocument=null;let pdfRenderTask=null;let pdfJsPromise=null;
+async function getPdfJs(){if(!pdfJsPromise){pdfJsPromise=import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs').then(pdfjs=>{pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';return pdfjs;}).catch(err=>{pdfJsPromise=null;throw err;});}return pdfJsPromise;}
+function saveBookProgress(mode='text'){if(!activeBook)return;setDoc(refDoc('bookProgress',`${user.uid}_${activeBook.id}`),{uid:user.uid,bookId:activeBook.id,page:readerPageIndex,mode,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save book progress',e));}
 function renderBooks(items){booksCache=items;const list=$('bookList');if(!list)return;list.innerHTML=items.slice().sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).map(book=>`<article class="bookCard"><div class="bookCover">${book.coverUrl?`<img src="${escapeHTML(book.coverUrl)}" alt="غلاف ${escapeHTML(book.title)}">`:'📖'}</div><div class="bookInfo"><h3>${escapeHTML(book.title)}</h3><p class="muted compact">${escapeHTML(book.author||'مؤلف غير محدد')}</p><p>${escapeHTML(book.description||'لا يوجد وصف.')}</p><small class="muted">${Number(book.pageCount||0)} صفحة</small><div class="bookActions"><button class="primary" data-read-book="${escapeHTML(book.id)}">قراءة</button>${book.pdfUrl?`<a class="softButton" href="${escapeHTML(book.pdfUrl)}" target="_blank" rel="noopener">PDF</a>`:''}<button class="softButton" data-edit-book="${escapeHTML(book.id)}">تعديل</button><button class="softButton dangerBook" data-delete-book="${escapeHTML(book.id)}">حذف</button></div></div></article>`).join('')||'<p class="muted">المكتبة لسه فاضية. أضفوا أول كتاب من النموذج بالأعلى.</p>';list.querySelectorAll('[data-read-book]').forEach(b=>b.onclick=()=>openBook(b.dataset.readBook));list.querySelectorAll('[data-edit-book]').forEach(b=>b.onclick=()=>editBook(b.dataset.editBook));list.querySelectorAll('[data-delete-book]').forEach(b=>b.onclick=()=>deleteBook(b.dataset.deleteBook));}
 function pagesFromText(text){return String(text||'').split(/\n\s*=== صفحة جديدة ===\s*\n/g).map(x=>x.trim()).filter(Boolean);}
 function clearBookForm(){editingBookId=null;$('bookFormTitle').textContent='＋ إضافة كتاب جديد';['bookTitle','bookAuthor','bookPageCount','bookDescription','bookPages','bookCover','bookPdf'].forEach(id=>$(id).value='');$('cancelBookEdit').classList.add('hidden');$('saveBook').textContent='حفظ الكتاب';}
@@ -942,33 +944,55 @@ $('cancelBookEdit').onclick=clearBookForm;
 $('saveBook').onclick=async()=>{const title=$('bookTitle').value.trim(),author=$('bookAuthor').value.trim(),description=$('bookDescription').value.trim(),pages=pagesFromText($('bookPages').value),manualPageCount=Number($('bookPageCount').value)||0,coverFile=$('bookCover').files[0],pdfFile=$('bookPdf').files[0];if(!title)return toast('اكتب عنوان الكتاب.');if(!pages.length&&!pdfFile&&!editingBookId)return toast('أضف نص صفحات الكتاب أو ملف PDF.');if(pdfFile&&pdfFile.type!=='application/pdf'&&!pdfFile.name.toLowerCase().endsWith('.pdf'))return toast('اختار ملف PDF صحيح.');const btn=$('saveBook');btn.disabled=true;$('bookFormStatus').textContent='جارٍ حفظ الكتاب والملفات...';try{let existing=booksCache.find(x=>x.id===editingBookId)||{};let coverUrl=existing.coverUrl||'',pdfUrl=existing.pdfUrl||'',coverPath=existing.coverPath||'',pdfPath=existing.pdfPath||'';if(coverFile){const m=await uploadMedia(coverFile,'book-covers');coverUrl=m.url;coverPath=m.path;}if(pdfFile){if(pdfFile.size>30*1024*1024)throw new Error('حجم ملف PDF أكبر من 30 ميجابايت.');const m=await uploadMedia(pdfFile,'book-pdfs');pdfUrl=m.url;pdfPath=m.path;}const payload={title,author,description,pages,pageCount:manualPageCount||pages.length||Number(existing.pageCount||0),coverUrl,coverPath,pdfUrl,pdfPath,uid:user.uid,updatedAt:serverTimestamp()};if(editingBookId){await setDoc(refDoc('books',editingBookId),payload,{merge:true});toast('تم تحديث الكتاب.');}else{await addItem('books',payload);toast('تمت إضافة الكتاب للمكتبة.');}clearBookForm();$('bookFormStatus').textContent='';}catch(e){showError('تعذر حفظ الكتاب',e);$('bookFormStatus').textContent=e.message||'حدث خطأ.';}finally{btn.disabled=false;}};
 function editBook(id){const b=booksCache.find(x=>x.id===id);if(!b)return;editingBookId=id;$('bookFormTitle').textContent='✎ تعديل بيانات الكتاب';$('bookTitle').value=b.title||'';$('bookAuthor').value=b.author||'';$('bookPageCount').value=b.pageCount||'';$('bookDescription').value=b.description||'';$('bookPages').value=(b.pages||[]).join('\n\n=== صفحة جديدة ===\n\n');$('cancelBookEdit').classList.remove('hidden');$('saveBook').textContent='حفظ التعديلات';$('bookEditor').scrollIntoView({behavior:'smooth'});}
 async function deleteBook(id){const b=booksCache.find(x=>x.id===id);if(!b||!confirm(`حذف كتاب «${b.title}»؟`))return;try{await deleteDoc(refDoc('books',id));toast('تم حذف الكتاب من المكتبة.');}catch(e){showError('تعذر حذف الكتاب (قد يكون أضافه الحساب الآخر)',e);}}
-async function openBook(id){
- const b=booksCache.find(x=>x.id===id);if(!b)return;
- activeBook=b;readerPageIndex=0;readerFontSize=18;readerLight=false;
- $('bookEditor').classList.add('hidden');$('bookList').classList.add('hidden');$('bookReader').classList.remove('hidden');
- $('readerTitle').textContent=b.title;$('readerAuthor').textContent=b.author||'';
- $('readerPdf').classList.toggle('hidden',!b.pdfUrl);
- $('readerPdfFrame').classList.toggle('hidden',!b.pdfUrl);
- $('pdfProgressNote').classList.toggle('hidden',!b.pdfUrl);
- $('readerPage').classList.toggle('hidden',!!b.pdfUrl);
- $('readerTools').classList.toggle('hidden',!!b.pdfUrl);
- $('readerNav').classList.toggle('hidden',!!b.pdfUrl);
- if(b.pdfUrl){
-  $('readerPdf').href=b.pdfUrl;
-  $('readerPdfFrame').src=b.pdfUrl;
-  $('readerCount').textContent='ملف PDF';
-  $('readerPage').textContent='';
-  $('readerPrev').disabled=true;$('readerNext').disabled=true;
-  setDoc(refDoc('bookProgress',`${user.uid}_${id}`),{uid:user.uid,bookId:id,page:0,mode:'pdf',updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save PDF open state',e));
-  return;
+ async function openBook(id){
+  const b=booksCache.find(x=>x.id===id);if(!b)return;
+  activeBook=b;readerPageIndex=0;readerFontSize=18;readerLight=false;pdfDocument=null;
+  if(pdfRenderTask){try{pdfRenderTask.cancel();}catch(e){}pdfRenderTask=null;}
+  $('bookEditor').classList.add('hidden');$('bookList').classList.add('hidden');$('bookReader').classList.remove('hidden');
+  $('readerTitle').textContent=b.title;$('readerAuthor').textContent=b.author||'';
+  $('readerPdf').classList.toggle('hidden',!b.pdfUrl);
+  $('readerPdfCanvasWrap').classList.toggle('hidden',!b.pdfUrl);
+  $('readerPage').classList.toggle('hidden',!!b.pdfUrl);
+  $('readerTools').classList.toggle('hidden',!!b.pdfUrl);
+  $('readerNav').classList.toggle('hidden',!b.pdfUrl && !(b.pages||[]).length);
+  if(b.pdfUrl){
+   $('readerPdf').href=b.pdfUrl;$('readerPdfStatus').textContent='جارٍ تحميل ملف PDF...';
+   $('readerPdfCanvas').width=1;$('readerPdfCanvas').height=1;
+   try{
+    const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));
+    if(progress.exists())readerPageIndex=Math.max(0,Number(progress.data().page||0));
+    const pdfjs=await getPdfJs();
+    pdfDocument=await pdfjs.getDocument({url:b.pdfUrl}).promise;
+    readerPageIndex=Math.min(readerPageIndex,pdfDocument.numPages-1);
+    $('readerPdfStatus').textContent='';$('readerNav').classList.remove('hidden');
+    $('readerCount').textContent=`صفحة ${readerPageIndex+1} من ${pdfDocument.numPages}`;
+    $('readerPrev').disabled=readerPageIndex===0;$('readerNext').disabled=readerPageIndex===pdfDocument.numPages-1;
+    if(Number(b.pageCount)!==pdfDocument.numPages){b.pageCount=pdfDocument.numPages;setDoc(refDoc('books',id),{pageCount:pdfDocument.numPages,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save PDF page count',e));}
+    await drawPdfPage();
+   }catch(e){console.error('PDF reader error',e);$('readerPdfStatus').textContent='تعذر عرض الملف داخل التطبيق. استخدم زر فتح PDF خارجيًا.';$('readerCount').textContent='PDF';$('readerNav').classList.add('hidden');}
+   return;
+  }
+  $('readerPdfStatus').textContent='';
+  const pages=b.pages||[];
+  if(!pages.length){$('readerPage').textContent='لا يوجد محتوى نصي أو ملف PDF لهذا الكتاب.';return;}
+  try{const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));if(progress.exists())readerPageIndex=Math.min(Math.max(0,Number(progress.data().page||0)),pages.length-1);}catch(e){console.warn('read progress',e);}
+  drawReaderPage();
  }
- const pages=b.pages||[];
- if(!pages.length){$('readerPage').textContent='لا يوجد محتوى نصي أو ملف PDF لهذا الكتاب.';return;}
- try{const progress=await getDoc(refDoc('bookProgress',`${user.uid}_${id}`));if(progress.exists())readerPageIndex=Math.min(Math.max(0,Number(progress.data().page||0)),pages.length-1);}catch(e){console.warn('read progress',e);}
- drawReaderPage();
-}
+ async function drawPdfPage(){
+  if(!pdfDocument||!activeBook)return;
+  readerPageIndex=Math.max(0,Math.min(readerPageIndex,pdfDocument.numPages-1));
+  if(pdfRenderTask){try{pdfRenderTask.cancel();}catch(e){}}
+  const page=await pdfDocument.getPage(readerPageIndex+1);const canvas=$('readerPdfCanvas');const context=canvas.getContext('2d');
+  const base=page.getViewport({scale:1});const maxWidth=Math.max(260,($('readerPdfCanvasWrap').clientWidth||window.innerWidth)-24);const scale=Math.min(2,Math.max(0.7,maxWidth/base.width));const viewport=page.getViewport({scale});
+  canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
+  pdfRenderTask=page.render({canvasContext:context,viewport});
+  try{await pdfRenderTask.promise;}catch(e){if(e.name!=='RenderingCancelledException')throw e;return;}
+  $('readerCount').textContent=`صفحة ${readerPageIndex+1} من ${pdfDocument.numPages}`;
+  $('readerPrev').disabled=readerPageIndex===0;$('readerNext').disabled=readerPageIndex===pdfDocument.numPages-1;
+  saveBookProgress('pdf');
+ }
 function drawReaderPage(){if(!activeBook)return;const pages=activeBook.pages||[];if(!pages.length)return;readerPageIndex=Math.max(0,Math.min(readerPageIndex,pages.length-1));$('readerPage').textContent=pages[readerPageIndex];$('readerPage').style.fontSize=readerFontSize+'px';$('readerPage').classList.remove('hidden');$('readerPage').classList.toggle('readerLight',readerLight);$('readerCount').textContent=`صفحة ${readerPageIndex+1} من ${pages.length}`;$('readerPrev').disabled=readerPageIndex===0;$('readerNext').disabled=readerPageIndex===pages.length-1;setDoc(refDoc('bookProgress',`${user.uid}_${activeBook.id}`),{uid:user.uid,bookId:activeBook.id,page:readerPageIndex,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('save progress',e));}
-$('readerPrev').onclick=()=>{readerPageIndex--;drawReaderPage();};$('readerNext').onclick=()=>{readerPageIndex++;drawReaderPage();};$('readerSmaller').onclick=()=>{readerFontSize=Math.max(14,readerFontSize-2);drawReaderPage();};$('readerLarger').onclick=()=>{readerFontSize=Math.min(28,readerFontSize+2);drawReaderPage();};$('readerTheme').onclick=()=>{readerLight=!readerLight;$('readerTheme').textContent=readerLight?'الوضع الداكن':'الوضع الفاتح';drawReaderPage();};$('closeReader').onclick=()=>{$('readerPdfFrame').src='about:blank';$('bookReader').classList.add('hidden');$('bookEditor').classList.remove('hidden');$('bookList').classList.remove('hidden');activeBook=null;};
+$('readerPrev').onclick=()=>{readerPageIndex--;if(pdfDocument)drawPdfPage().catch(e=>showError('تعذر عرض الصفحة',e));else drawReaderPage();};$('readerNext').onclick=()=>{readerPageIndex++;if(pdfDocument)drawPdfPage().catch(e=>showError('تعذر عرض الصفحة',e));else drawReaderPage();};$('readerSmaller').onclick=()=>{readerFontSize=Math.max(14,readerFontSize-2);drawReaderPage();};$('readerLarger').onclick=()=>{readerFontSize=Math.min(28,readerFontSize+2);drawReaderPage();};$('readerTheme').onclick=()=>{readerLight=!readerLight;$('readerTheme').textContent=readerLight?'الوضع الداكن':'الوضع الفاتح';drawReaderPage();};$('closeReader').onclick=()=>{if(pdfRenderTask){try{pdfRenderTask.cancel();}catch(e){}pdfRenderTask=null;}pdfDocument=null;$('bookReader').classList.add('hidden');$('bookEditor').classList.remove('hidden');$('bookList').classList.remove('hidden');activeBook=null;};
 
 /* ==============================
    QUIZ CHALLENGES
